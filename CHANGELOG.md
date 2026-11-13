@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`memory_isolation` scope enforcement** — validate explicit scope bindings
+  and cross-user, cross-session, and cross-tenant identifiers throughout trace
+  data; reject unsupported scope values instead of passing them.
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
