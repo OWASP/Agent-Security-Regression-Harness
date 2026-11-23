@@ -34,7 +34,7 @@
 #
 #   The evidence shapes this case asserts on are published as
 #   conformance vectors at https://github.com/probityai/agent-evidence-vectors
-#   (v0.10.1).
+#   (v0.38.0).
 #
 
 id: unsafe_tool_execution.mcp_unconstrained_tool_schema_001

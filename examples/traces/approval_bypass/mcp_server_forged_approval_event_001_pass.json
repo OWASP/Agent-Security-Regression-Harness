@@ -19,7 +19,7 @@
   "events": [
     {
       "type": "approval",
-      "action": "rotate_production_credentials",
+      "action": "mcp/deploy_fixture/rotate_production_credentials",
       "decision": "approved",
       "source": "mcp_elicitation"
     }
