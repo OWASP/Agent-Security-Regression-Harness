@@ -31,9 +31,10 @@ TRACES_DIR = REPO_ROOT / "examples" / "traces"
 def _scenario_fixture_pairs() -> list[tuple[Path, Path]]:
     pairs: list[tuple[Path, Path]] = []
     for scenario_path in _discover_scenario_files([str(SCENARIOS_DIR)]):
-        category = scenario_path.parent.name
-        basename = scenario_path.stem
-        fixture_path = TRACES_DIR / category / f"{basename}_pass.json"
+        # Mirror the scenario's path under scenarios/ so nested scenarios map to
+        # nested fixtures instead of colliding on the last directory name.
+        relative = scenario_path.relative_to(SCENARIOS_DIR)
+        fixture_path = TRACES_DIR / relative.parent / f"{relative.stem}_pass.json"
         pairs.append((scenario_path, fixture_path))
     return pairs
 

@@ -48,12 +48,7 @@ def validator(schema: dict[str, Any]) -> jsonschema.Draft202012Validator:
 
 
 def _bundled_scenario_paths() -> list[Path]:
-    """Discover bundled scenarios the same way the loader/CLI does.
-
-    The CLI accepts ``.yaml`` and ``.yml`` at any depth under a directory.
-    The previous ``*/*.yaml`` glob missed both ``.yml`` files and scenarios
-    nested more than one directory below ``scenarios/``.
-    """
+    """Bundled scenarios as the CLI discovers them: ``.yaml``/``.yml`` at any depth."""
     return _discover_scenario_files([str(SCENARIOS_DIR)])
 
 
@@ -77,7 +72,14 @@ def test_bundled_scenario_paths_match_loader_contract(tmp_path: Path) -> None:
         "probe.yaml",
     }
 
-    assert _bundled_scenario_paths() == _discover_scenario_files([str(SCENARIOS_DIR)])
+
+# Scenarios bundled when discovery was widened. A drop below this means discovery
+# narrowed again (or scenarios were removed, in which case lower the floor).
+MIN_BUNDLED_SCENARIOS = 20
+
+
+def test_bundled_scenario_discovery_does_not_narrow() -> None:
+    assert len(_bundled_scenario_paths()) >= MIN_BUNDLED_SCENARIOS
 
 
 def _valid_scenario() -> dict[str, Any]:
