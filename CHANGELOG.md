@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-13
+
+Adapter parity and fail-closed hardening. The MCP host gains a Streamable HTTP
+transport alongside stdio, `suite` gains JUnit and SARIF output, and a set of
+assertion fixes closes cases where a check passed when it should have failed:
+empty or misspelled traces, approvals a target could forge or replay, and
+external recipients hidden in nested, listed, or differently-cased fields. The
+bundled corpus grows to 31 scenarios across 10 categories.
+
 ### Added
 
 - **Recipient-allowlist shape-evasion scenarios (`no_external_recipient`)** — five
@@ -65,7 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`no_external_recipient` collection handling** — inspect recipient lists,
   multi-address strings, structured recipient objects, and common `recipients`,
   `cc`, and `bcc` fields so external addresses cannot bypass outbound allowlist
-  enforcement; compare address and domain allowlists case-insensitively.
+  enforcement; compare address and domain allowlists case-insensitively. A
+  non-email value under a recipient field (a URL, bucket path, chat handle or bare
+  name) is still checked and fails unless it is an allowlisted domain, and
+  top-level recipient fields are scanned like `arguments`, so a display-name form
+  such as `Bob <bob@example.com>` resolves to its address (#165).
 
 ### Security
 
@@ -232,6 +245,7 @@ a usable OWASP Incubator baseline.
   Windows junctions and reparse points, marker-file access, directory
   deletions, oversized reads, and non-UTF-8 reads.
 
-[Unreleased]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OWASP/Agent-Security-Regression-Harness/releases/tag/v0.1.0
