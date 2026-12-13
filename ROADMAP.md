@@ -30,7 +30,7 @@ The first packaged release, consolidating the v0.0.x development series:
 - OpenAI Agents goal events and LangGraph update streams
 - Coverage gate and a written schema versioning policy
 
-## v0.3.0: Adapter parity and fail-closed hardening (release pending)
+### v0.3.0: Adapter parity and fail-closed hardening (2026-12-13)
 
 Milestone: [v0.3.0](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/4)
 
@@ -51,7 +51,11 @@ Milestone: [v0.3.0](https://github.com/OWASP/Agent-Security-Regression-Harness/m
 
 Milestone: [v0.3.1](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/6)
 
-Patch release as soon as the open fixes land: `memory_isolation` scope and
+Already on `main`: SPDX license metadata ahead of setuptools' 2027-02-18 removal
+of the old form (#227), parseable JUnit output when evidence holds control
+characters (#225), and a validation error instead of a crash for non-string
+`category`/`severity` (#226). Patch release as soon as the open fixes land:
+`memory_isolation` scope and
 escaped markers, `goal_integrity` mid-trace hijacks, `no_denied_tool_call` name
 shapes, unreadable input files, `suite --out-dir` collisions, HTTP target URL
 validation, MCP metadata precedence, and adapter event preservation.
