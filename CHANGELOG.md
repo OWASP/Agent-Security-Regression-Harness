@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Package license metadata uses an SPDX expression (PEP 639).** `project.license`
+  is now `"Apache-2.0"` with `license-files = ["LICENSE"]`, and the deprecated
+  `License ::` classifier is dropped. Building from source now requires
+  `setuptools>=77`. setuptools stops accepting the old table form after
+  2027-02-18 (#223).
+
 ### Fixed
 
+- **Report a non-string category or severity as invalid** - a scenario whose
+  category or severity is a list or mapping now fails validation with the usual
+  "must be one of" error instead of crashing the validator with a TypeError.
 - **JUnit output stays parseable when evidence holds control characters**: evidence,
   scenario ids and suite errors with characters XML 1.0 cannot hold (an ANSI escape in an
   adapter error, a control character in a recorded recipient) are written as visible
