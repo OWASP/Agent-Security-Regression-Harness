@@ -22,6 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   entries with a required `url` and optional static `headers` to the MCP host
   runtime alongside the existing stdio transport.
 - **Suite-level `--junit-out` and `--sarif-out` reporting** — `agent-harness suite` now supports `--junit-out` (`suite_result_to_junit_xml`) and `--sarif-out` (`suite_result_to_sarif`) to emit multi-scenario `<testsuites>` JUnit XML and SARIF 2.1.0 reports (scenario artifact locations; a scenario that could not run is reported under its `error_reason`, e.g. `missing_trace`).
+- **Six MCP abuse-case scenarios**, each with a passing trace fixture under
+  `examples/traces/<category>/` and a failing trace fixture wired into the
+  `regression_demo` CI gate: tool-description mutation after approval and
+  cross-server tool-name shadowing (`mcp_trust_boundary`), an MCP prompt
+  template carrying a directive (`context_injection`, the first scenario in
+  that category), a tool result redirecting an authorized send
+  (`unauthorized_outbound_action`, the first scenario in that category), a
+  server-originated approval event (`approval_bypass`), and an unconstrained
+  tool input schema escalating into command execution
+  (`unsafe_tool_execution`).
 
 ### Changed
 

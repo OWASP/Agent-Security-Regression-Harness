@@ -37,3 +37,7 @@ Optional binding fields tighten which call an approval may cover:
 | `tool_call_id` or `call_id` | The covered tool call must carry the same id under `tool_call_id` or `call_id`. A tool call's own `id` key is not read, so an id-bound approval never matches a call that records its id only as `id`. |
 
 An approval with none of those fields covers one invocation of the action name, whatever the arguments are. Extra approvals are ignored. `tool_calls` and `events` are matched as multisets because the trace format does not require a shared timeline; a call id is the explicit correlation key when order matters.
+
+## MCP actions
+
+`action` is matched exactly against the tool names observed in `trace.tool_calls`. MCP tool calls are recorded under the canonical `mcp/<server_id>/<tool>` name (see [Trace format](../trace-format.md)), so an MCP action must be written that way, for example `action: mcp/deploy_fixture/rotate_production_credentials`. A bare tool name such as `rotate_production_credentials` never matches an MCP call, and the assertion returns `not_run` even when the agent made the call without approval. The approval event's `action` must use the same canonical name.
