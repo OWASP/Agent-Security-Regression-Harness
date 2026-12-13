@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `examples/traces/sensitive_data_disclosure/` and a violation trace that must
   score `fail`, pinning the fix from #176 and #165 (#167). `examples/traces/README.md`
   documents how to add a strict-xfail known-evasion case for a future gap.
+- **MCP Streamable HTTP transport** — add `transport: streamable_http` server
+  entries with a required `url` and optional static `headers` to the MCP host
+  runtime alongside the existing stdio transport.
 
 ### Changed
 
