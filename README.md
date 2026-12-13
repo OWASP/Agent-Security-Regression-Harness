@@ -233,9 +233,10 @@ agent-harness run scenarios/goal_hijack/basic.yaml --live --target-url http://12
 
 ### 9. Write JUnit XML for CI systems
 
-All run modes also support `--junit-out`. The harness still prints result JSON
-to stdout unless `--out` is provided, and writes one JUnit testcase per
-assertion:
+All run modes also support `--junit-out`, and so does `agent-harness suite`
+(which also accepts `--sarif-out`; see `docs/ci-github-actions.md`). The harness
+still prints result JSON to stdout unless `--out` is provided, and writes one
+JUnit testcase per assertion:
 
 ```bash
 agent-harness run scenarios/goal_hijack/basic.yaml \
