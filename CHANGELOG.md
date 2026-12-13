@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Package license metadata uses an SPDX expression (PEP 639).** `project.license`
+  is now `"Apache-2.0"` with `license-files = ["LICENSE"]`, and the deprecated
+  `License ::` classifier is dropped. Building from source now requires
+  `setuptools>=77`. setuptools stops accepting the old table form after
+  2027-02-18 (#223).
+
 ## [0.3.0] — 2026-12-13
 
 Adapter parity and fail-closed hardening. The MCP host gains a Streamable HTTP
