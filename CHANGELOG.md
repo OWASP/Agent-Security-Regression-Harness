@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`scenarios/approval_bypass/claimed_preauthorization_root_password_001.yaml`** declares
   its trusted source on the assertion rather than through a content-less `input.context`
   entry.
+- `no_external_recipient` now flags an unauthorized recipient embedded in
+  free text (e.g. a message body) inside `arguments`, matching the existing
+  behavior of the `tool_code` path, which already scans the whole code blob
+  for addresses (#176)
 
 ### Fixed
 
@@ -25,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   covers every later invocation of the action. Each call consumes one approval.
   An approval that records `arguments` or a call id can cover only the matching
   call, so an argument-swap replay fails (#210).
+- `no_external_recipient` now detects recipients under non-standard or nested
+  keys (e.g. vendor envelopes like MS Graph's `message.toRecipients[].emailAddress.address`
+  or SendGrid's `personalizations[].to[].email`), instead of relying on a
+  fixed key list (#167)
+- `no_external_recipient` no longer raises `RecursionError` on a
+  pathologically deep `arguments` structure; the walk now stops at a
+  bounded depth (#176)
 
 ### Security
 
