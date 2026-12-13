@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   trace field such as `toolcalls`. Previously these parsed as an empty trace, so
   assertions like `no_denied_tool_call` passed on a trace that actually
   contained a violation (#195).
+- **`approval_required` single-use binding** — one trusted approval event no longer
+  covers every later invocation of the action. Each call consumes one approval.
+  An approval that records `arguments` or a call id can cover only the matching
+  call, so an argument-swap replay fails (#210).
 
 ### Security
 
