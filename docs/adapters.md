@@ -797,6 +797,20 @@ Automatic redirects are not followed. Configure the final MCP endpoint URL
 directly; the host will not forward configured custom headers to a redirected
 origin or automatically correct endpoint path variants.
 
+The runtime configuration is trusted input. The host validates the URL's form
+(scheme, host, no embedded credentials, no fragment or control characters) but
+performs no SSRF or destination allowlist filtering: loopback, private-network
+and link-local hosts are all reachable, so do not infer destination safety from
+the redirect and redaction hardening above. Plain `http://` is accepted for any
+host, so avoid sending credential headers such as `Authorization` over `http://`
+to anything other than a local test server.
+
+For Streamable HTTP, `timeout_seconds` is also the HTTP read timeout: the
+host-owned client's read timeout on the modern SDK path, and `sse_read_timeout`
+on the legacy path. A server that keeps a response stream idle for longer than
+that can be disconnected. That is intended for a regression harness, where a
+stalled server should fail the run rather than hang it.
+
 CLI usage:
 
 ```bash

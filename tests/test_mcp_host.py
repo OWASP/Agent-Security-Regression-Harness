@@ -2604,11 +2604,34 @@ def test_http_cleanup_exception_group_preserves_single_safe_adapter_error(
     assert "query-secret" not in str(exc_info.value)
     assert "header-secret" not in str(exc_info.value)
     assert "cleanup-secret" not in str(exc_info.value)
+    notes = " ".join(getattr(exc_info.value, "__notes__", []))
+    assert "RuntimeError" in notes
+    assert "cleanup-secret" not in notes
     assert rig.lifecycle[-3:] == [
         "session_exit",
         "modern_transport_exit",
         "http_client_exit",
     ]
+
+
+def test_exception_group_with_unrelated_failure_keeps_it_visible_without_its_message():
+    """An unrelated cleanup failure is not dropped silently, and its message is not leaked."""
+    exception_group = BaseExceptionGroup(
+        "cleanup",
+        [
+            AdapterError("adapter failed"),
+            ExceptionGroup("inner", [RuntimeError("cleanup-secret https://secret.example/x")]),
+        ],
+    )
+
+    adapter_error = mcp_host._single_adapter_error_from_exception_group(exception_group)
+
+    assert isinstance(adapter_error, AdapterError)
+    assert str(adapter_error) == "adapter failed"
+    notes = " ".join(getattr(adapter_error, "__notes__", []))
+    assert "RuntimeError" in notes
+    assert "cleanup-secret" not in notes
+    assert "secret.example" not in notes
 
 
 def test_exception_group_with_cancellation_is_not_converted_to_adapter_error():

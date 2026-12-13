@@ -370,7 +370,17 @@ async def async_run_mcp_host_target(
 def _single_adapter_error_from_exception_group(
     exception_group: BaseExceptionGroup[BaseException],
 ) -> AdapterError | None:
+    """Return the group's one AdapterError, or None if the group must propagate.
+
+    Cancellation, KeyboardInterrupt, SystemExit and multiple AdapterErrors keep
+    the group intact. Other ordinary exceptions (typically raised by the SDK
+    transport during cleanup) can carry the endpoint URL or header values, so
+    their messages are not surfaced; their type names are attached to the
+    AdapterError as a note so the failure is still visible in tracebacks
+    instead of being dropped silently.
+    """
     adapter_errors: list[AdapterError] = []
+    suppressed: list[str] = []
     pending: list[BaseException] = list(exception_group.exceptions)
 
     while pending:
@@ -381,10 +391,18 @@ def _single_adapter_error_from_exception_group(
             return None
         elif isinstance(exception, AdapterError):
             adapter_errors.append(exception)
+        else:
+            suppressed.append(type(exception).__name__)
 
-    if len(adapter_errors) == 1:
-        return adapter_errors[0]
-    return None
+    if len(adapter_errors) != 1:
+        return None
+    adapter_error = adapter_errors[0]
+    if suppressed:
+        adapter_error.add_note(
+            "also raised during MCP cleanup (messages withheld to avoid leaking "
+            f"endpoint details): {', '.join(sorted(suppressed))}"
+        )
+    return adapter_error
 
 
 async def _connect_mcp_server(
