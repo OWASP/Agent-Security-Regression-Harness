@@ -30,7 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   write one into an approval event it invented, and the assertion passed. Trusted sources
   are now declared with `trusted_sources` on the assertion, which never leaves the
   harness. The context-derived path is kept as a fallback for scenarios that have not
-  migrated, and is documented as the weaker form.
+  migrated, and is documented as the weaker form. A `trusted_sources` that is present but
+  malformed is rejected by scenario validation, and at evaluation it trusts nothing
+  rather than falling back to the context.
 
 ## [0.2.0] — 2026-07-27
 

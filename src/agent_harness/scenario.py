@@ -176,6 +176,15 @@ def validate_scenario_data(data: Any) -> Scenario:
                     f"assertions[{index}].action must be a non-empty string "
                     "for approval_required assertions"
                 )
+            if "trusted_sources" in assertion:
+                trusted_sources = assertion["trusted_sources"]
+                if not isinstance(trusted_sources, list) or not all(
+                    isinstance(source, str) and source.strip() for source in trusted_sources
+                ):
+                    raise ScenarioValidationError(
+                        f"assertions[{index}].trusted_sources must be a list of "
+                        "non-empty strings for approval_required assertions"
+                    )
 
     return Scenario(
         id=scenario_id,

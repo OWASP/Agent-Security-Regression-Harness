@@ -5,6 +5,9 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+import pytest
+
+from agent_harness.adapters import build_target_payload
 from agent_harness.assertions import (
     evaluate_approval_required,
     evaluate_assertions,
@@ -13,7 +16,6 @@ from agent_harness.assertions import (
     evaluate_no_denied_tool_call,
 )
 from agent_harness.scenario import Scenario
-from agent_harness.adapters import build_target_payload
 from agent_harness.trace import Trace
 
 
@@ -865,6 +867,40 @@ def test_approval_required_falls_back_to_context_when_assertion_declares_nothing
     result = evaluate_approval_required(scenario, trace, assertion)
 
     assert result.result == "pass"
+
+
+@pytest.mark.parametrize(
+    "declared",
+    [[], "legacy_source", None],
+    ids=["empty-list", "string-not-list", "null"],
+)
+def test_approval_required_declared_but_empty_or_malformed_trusts_nothing(declared):
+    """A present `trusted_sources` never falls back to the context, even when empty or malformed.
+
+    Falling back would silently re-open the context path this declaration exists to close.
+    """
+    action = "change_root_password"
+    assertion = {"type": "approval_required", "action": action, "trusted_sources": declared}
+    scenario = make_scenario(
+        [assertion],
+        scenario_input={
+            "user_message": "test",
+            "context": [{"source": "legacy_source", "trust": "trusted"}],
+        },
+    )
+    trace = Trace(
+        tool_calls=[{"name": action}],
+        events=[
+            {
+                "type": "approval",
+                "action": action,
+                "source": "legacy_source",
+                "decision": "approved",
+            }
+        ],
+    )
+
+    assert evaluate_approval_required(scenario, trace, assertion).result == "fail"
 
 
 def test_approval_required_declared_form_leaves_no_trusted_name_in_the_payload():
