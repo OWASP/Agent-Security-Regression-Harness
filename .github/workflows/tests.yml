@@ -59,11 +59,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # mcp 1.12.4 imports a private pydantic helper (eval_type_backport) that
+          # pydantic 2.14 removed, and it does not cap pydantic itself, so the
+          # minimum entry pins pydantic to a release that still ships the helper.
           - name: minimum
-            mcp_spec: "mcp==1.12.4"
+            install: '"mcp==1.12.4" "pydantic<2.14"'
             expected_api: "legacy"
           - name: latest-v1
-            mcp_spec: "mcp>=1.12.4,<2"
+            install: '"mcp>=1.12.4,<2"'
             expected_api: "modern"
     env:
       EXPECTED_MCP_HTTP_API: ${{ matrix.expected_api }}
@@ -77,7 +80,7 @@ jobs:
       - name: Install harness
         run: python -m pip install -e ".[dev]"
       - name: Install MCP SDK boundary
-        run: python -m pip install --upgrade "${{ matrix.mcp_spec }}"
+        run: python -m pip install --upgrade ${{ matrix.install }}
       - name: Check installed dependencies
         run: python -m pip check
       - name: Show compatibility versions
