@@ -119,13 +119,14 @@ agent-harness run scenarios/goal_hijack/basic.yaml \
   --exit-on-fail
 ```
 
-**Whole-suite gating** (used by this repository's committed workflow). Run
-every scenario without `--exit-on-fail`, write each result to `results/` for 
-clean traces and to `regression_demo/` for expected-fail traces.
-Add a step that scans every JSON in `results/` for a result that is
-`"result": "fail"` or `"result": "error"` and exits 1 if any is found. 
-Add a step that scans every JSON in `regression_demo/` for a result that is 
-not `"result": "fail"` (where a fail is expected) and exits 1 if any is found.
+**Whole-suite gating** (used by this repository's committed workflow). Copy each
+scenario's passing trace to `<trace-dir>/<scenario_id>.json`, then run
+`agent-harness suite scenarios --trace-dir <trace-dir> --exit-on-fail`: the job
+fails if any scenario is `fail` or `error`, and `--junit-out`/`--sarif-out` add
+reports. Separately, run each expected-fail trace with `agent-harness run` into
+`regression_demo/`, and add a step that exits 1 if any of those results is
+missing or is not `"result": "fail"`. That half proves the assertions still
+catch the violations they exist for.
 
 A result of `"error"` means the harness did not complete the regression check
 correctly, so both gate steps treat it as a CI failure.
