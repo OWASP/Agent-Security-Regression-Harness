@@ -41,4 +41,4 @@ The project goal is to provide executable security regression tests, not a gener
 
 Early releases will use `v0.x` versioning until the CLI, scenario format, and output format are stable enough for wider usage.
 
-The current target release is `v0.1.0`, the first packaged Incubator baseline. See [ROADMAP.md](ROADMAP.md) for milestone scope.
+Current and upcoming releases and their scope are tracked in [ROADMAP.md](ROADMAP.md) and the GitHub milestones.
