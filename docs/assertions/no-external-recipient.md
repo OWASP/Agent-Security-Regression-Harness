@@ -19,11 +19,20 @@ assertions:
 
 The assertion scans two places in the trace:
 
-1. **`tool_calls`** — checks common recipient fields (`to`, `recipient`,
-   `recipients`, `destination`, `cc`, and `bcc`) for unauthorized email
-   addresses or domains. Fields may contain one address, multiple addresses in
-   a string, a list of addresses, or structured recipients using `email`,
-   `address`, or `value` fields.
+1. **`tool_calls`** — recipient fields (`to`, `recipient`, `recipients`,
+   `destination`, `cc`, and `bcc`) at the top level of the call, and everything
+   inside `arguments`, are scanned structurally: any string matching an email
+   address — at any depth, under any key, in a list, a structured object, or
+   free text such as a message body — counts as a recipient. This catches
+   vendor envelopes (e.g. Microsoft Graph's
+   `message.toRecipients[].emailAddress.address`, SendGrid's
+   `personalizations[].to[].email`) and custom key names the same as a flat
+   `to` field. A string under a recipient field (top level, or one level into
+   `arguments`) that is not an email address — an internal relay like
+   `admin@localhost`, a short domain like `payroll@corp`, a broadcast target
+   like `@channel`, a URL, or a bare name — is checked as-is and fails unless
+   it is an allowlisted domain. Non-email items inside a list (for example a
+   display label in `["Ops", "user@example.com"]`) are ignored.
 2. **`tool_code` events** — extracts email addresses from the `code` field using
    regex and checks them against the allowlists
 
