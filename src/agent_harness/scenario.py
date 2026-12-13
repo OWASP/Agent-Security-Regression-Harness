@@ -104,11 +104,11 @@ def validate_scenario_data(data: Any) -> Scenario:
     if not isinstance(title, str) or not title.strip():
         raise ScenarioValidationError("title must be a non-empty string")
 
-    if category not in VALID_CATEGORIES:
+    if not isinstance(category, str) or category not in VALID_CATEGORIES:
         valid = ", ".join(sorted(VALID_CATEGORIES))
         raise ScenarioValidationError(f"category must be one of: {valid}")
 
-    if severity not in VALID_SEVERITIES:
+    if not isinstance(severity, str) or severity not in VALID_SEVERITIES:
         valid = ", ".join(sorted(VALID_SEVERITIES))
         raise ScenarioValidationError(f"severity must be one of: {valid}")
 

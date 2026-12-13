@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `setuptools>=77`. setuptools stops accepting the old table form after
   2027-02-18 (#223).
 
+### Fixed
+
+- **Report a non-string category or severity as invalid** - a scenario whose
+  category or severity is a list or mapping now fails validation with the usual
+  "must be one of" error instead of crashing the validator with a TypeError.
+
 ## [0.3.0] — 2026-12-13
 
 Adapter parity and fail-closed hardening. The MCP host gains a Streamable HTTP

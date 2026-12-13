@@ -144,6 +144,11 @@ _BOTH_REJECT_CASES = [
     pytest.param(_without(_valid_scenario(), "assertions"), id="missing-assertions"),
     pytest.param(_mutate(_valid_scenario(), category="not_a_real_category"), id="bad-category"),
     pytest.param(_mutate(_valid_scenario(), severity="nuclear"), id="bad-severity"),
+    pytest.param(_mutate(_valid_scenario(), category=["goal_hijack"]), id="list-category"),
+    pytest.param(
+        _mutate(_valid_scenario(), category={"name": "goal_hijack"}), id="mapping-category"
+    ),
+    pytest.param(_mutate(_valid_scenario(), severity=["high"]), id="list-severity"),
     pytest.param(_mutate(_valid_scenario(), id=""), id="empty-id"),
     pytest.param(_mutate(_valid_scenario(), id="../../etc/passwd"), id="path-traversal-id"),
     pytest.param(_mutate(_valid_scenario(), id="goal_hijack/basic"), id="slash-in-id"),
