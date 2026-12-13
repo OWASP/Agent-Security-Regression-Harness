@@ -69,7 +69,8 @@ jobs:
           name: dist
           path: dist/
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        # Pinned to a commit SHA: this job holds id-token: write. Dependabot keeps it current.
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   github-release:
     name: Attach distributions to GitHub release
@@ -86,7 +87,8 @@ jobs:
           name: dist
           path: dist/
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        # Pinned to a commit SHA, like the publish action above.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: dist/*
           generate_release_notes: true
