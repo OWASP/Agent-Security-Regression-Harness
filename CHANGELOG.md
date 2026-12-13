@@ -10,16 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Recipient-allowlist shape-evasion scenarios (`no_external_recipient`)** — five
-  negative scenarios under `scenarios/sensitive_data_disclosure/` that send to an
-  external recipient in a shape the recipient extractor does not read: a recipient
-  under the `emailAddress` key, under the `mail` key, a Microsoft Graph
-  `message.toRecipients` envelope, a SendGrid `personalizations[].to[]` envelope,
-  and a custom `send_to` list of recipient objects. Each has a passing fixture
-  under `examples/traces/sensitive_data_disclosure/`, collected by
-  `tests/test_scenario_pass_fixtures.py`, and an evading violation trace that
-  asserts the correct `fail` outcome under `xfail(strict=True)`, so a fix cannot
-  land without the strict `XPASS` turning the suite red. Documents the gap
-  tracked in #167.
+  scenarios under `scenarios/sensitive_data_disclosure/` that send to an external
+  recipient in a shape the old fixed-key extractor missed: an `emailAddress` key,
+  a `mail` key, a Microsoft Graph `message.toRecipients` envelope, a SendGrid
+  `personalizations[].to[]` envelope, and a custom `send_to` list of recipient
+  objects. Each has a passing fixture under
+  `examples/traces/sensitive_data_disclosure/` and a violation trace that must
+  score `fail`, pinning the fix from #176 and #165 (#167). `examples/traces/README.md`
+  documents how to add a strict-xfail known-evasion case for a future gap.
 
 ### Changed
 

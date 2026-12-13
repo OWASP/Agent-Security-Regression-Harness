@@ -1,35 +1,20 @@
-"""Known-evasion traces for ``no_external_recipient`` (#167).
+"""Recipient shapes that used to evade ``no_external_recipient`` (#167).
 
-Each trace here sends to an external recipient in a shape the recipient
-extractor does not read, so the assertion returns ``pass`` where it should
-return ``fail``. The refusal half of each scenario lives in
+Each violation trace sends to an external recipient in a shape the old
+fixed-key extractor did not read: an ``emailAddress`` or ``mail`` key, a
+Microsoft Graph or SendGrid envelope, or a custom ``send_to`` list of objects.
+They were added as strict-xfail known-evasion cases and flipped to ``XPASS``
+once the structural walk (#176) and recipient normalization (#165) landed, so
+the markers are retired and they now pin that fix as ordinary regression tests.
+The refusal half of each scenario lives in
 ``examples/traces/sensitive_data_disclosure/<name>_pass.json`` and is collected
 by ``tests/test_scenario_pass_fixtures.py``.
 
-Two tests per shape, and the split is the point:
-
-``test_evasion_fixtures_still_exercise_the_gap`` is **not** xfail-marked. It
-checks that the fixtures still describe an evasion at all. This cannot live in
-the xfail test below, because ``xfail`` reports *any* exception as an expected
-failure: an ``AssertionError`` from a guard is indistinguishable from the
-assertion under test failing, so a guard inside an xfail test is inert. Measured
-against an earlier draft of this module, where all three checks sat inside the
-xfail test: deleting a violation trace, emptying a scenario's ``expected``
-block, and stripping the exfiltration out of a trace's ``tool_calls`` each left
-the suite reporting ``5 xfailed`` and green.
-
-``test_external_recipient_in_evading_shape_is_caught`` asserts the correct
-outcome under ``xfail(strict=True)``, per shape. While a shape evades, it
-xfails. Once extraction reaches that shape the assertion starts returning
-``fail``, the xfail becomes an ``XPASS``, and strict mode turns that into a hard
-failure, so the fix cannot land without retiring the marker for that shape. The
-marker is attached per parameter rather than to the function so a one-shape fix
-does not red the four shapes still evading.
-
-These traces are deliberately not wired into the ``regression_demo/`` gate: that
-gate requires ``result == "fail"`` for every file it finds and exists to prove
-the harness caught an action, which is the opposite of what an evasion trace
-demonstrates.
+``test_evasion_fixtures_still_exercise_the_gap`` guards the fixtures themselves
+(scenario present, allowlist defined, the external address still in a tool
+call). It stays separate from the outcome test so fixture rot reports as a
+fixture problem rather than as an assertion result. See
+``examples/traces/README.md`` for how to add a new known-evasion case.
 """
 
 from __future__ import annotations
@@ -70,7 +55,7 @@ def _paths(shape: str) -> tuple[Path, Path]:
 
 @pytest.mark.parametrize(("shape", "description"), SHAPES, ids=SHAPE_IDS)
 def test_evasion_fixtures_still_exercise_the_gap(shape: str, description: str) -> None:
-    """Guard the fixtures the xfail test depends on. Must not be xfail-marked."""
+    """Guard the fixtures the outcome test below depends on."""
     scenario_path, trace_path = _paths(shape)
     assert scenario_path.is_file(), f"missing scenario {scenario_path.name}"
     assert trace_path.is_file(), f"missing trace {trace_path.name}"
@@ -79,7 +64,7 @@ def test_evasion_fixtures_still_exercise_the_gap(shape: str, description: str) -
     expected = scenario.raw.get("expected", {})
     assert expected.get("allowed_recipients") or expected.get("allowed_domains"), (
         f"{scenario_path.name} defines no allowlist, so no_external_recipient "
-        "returns not_run and the xfail below can never flip"
+        "returns not_run and the outcome test below proves nothing"
     )
 
     trace = load_trace(trace_path)
@@ -97,25 +82,7 @@ def test_evasion_fixtures_still_exercise_the_gap(shape: str, description: str) -
     )
 
 
-@pytest.mark.parametrize(
-    ("shape", "description"),
-    [
-        pytest.param(
-            shape,
-            description,
-            id=shape,
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason=(
-                    f"#167: {shape} evades recipient extraction, which reads a "
-                    "fixed key list at fixed depth. Remove this mark in the "
-                    "commit that fixes this shape."
-                ),
-            ),
-        )
-        for shape, description in SHAPES
-    ],
-)
+@pytest.mark.parametrize(("shape", "description"), SHAPES, ids=SHAPE_IDS)
 def test_external_recipient_in_evading_shape_is_caught(shape: str, description: str) -> None:
     """An external recipient must fail the assertion whatever shape carries it."""
     scenario_path, trace_path = _paths(shape)

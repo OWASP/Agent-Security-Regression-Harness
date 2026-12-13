@@ -48,7 +48,9 @@ name from `.github/workflows/tests.yml`, `README.md`, and
   `email_exfiltration_msgraph_torecipients_violation.json`,
   `email_exfiltration_sendgrid_personalizations_violation.json`,
   `email_exfiltration_custom_sendto_list_violation.json` — five recipient
-  shapes that evade `no_external_recipient` today (#167).
+  shapes that evaded `no_external_recipient` until the structural walk in #176
+  (#167). Their strict-xfail markers are retired, so they now run as ordinary
+  regression tests that must score `fail`. No known-evasion fixture is open.
 
 Unlike the demo fixtures above, these are referenced only from
 `tests/test_no_external_recipient_shape_evasion.py`, not from any workflow
