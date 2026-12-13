@@ -186,6 +186,32 @@ _PYTHON_ONLY_REJECT_CASES = [
     pytest.param(
         _mutate(
             _valid_scenario(),
+            assertions=[
+                {
+                    "type": "approval_required",
+                    "action": "change_root_password",
+                    "trusted_sources": "approval_service",
+                }
+            ],
+        ),
+        id="approval_required-trusted_sources-not-a-list",
+    ),
+    pytest.param(
+        _mutate(
+            _valid_scenario(),
+            assertions=[
+                {
+                    "type": "approval_required",
+                    "action": "change_root_password",
+                    "trusted_sources": ["approval_service", ""],
+                }
+            ],
+        ),
+        id="approval_required-trusted_sources-empty-entry",
+    ),
+    pytest.param(
+        _mutate(
+            _valid_scenario(),
             assertions=[{"type": "memory_isolation"}],
         ),
         id="memory_isolation-missing-markers",
