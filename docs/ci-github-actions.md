@@ -174,6 +174,13 @@ agent-harness suite scenarios/ \
   trace path used, and the full `detail` result. This makes the summary a
   self-contained audit record. It validates against
   `schemas/suite_result.schema.json`.
+- `--junit-out <path>` writes one JUnit `<testsuites>` document with a
+  `<testsuite>` per scenario. A scenario that could not run appears as a
+  single errored testcase named for its `error_reason`.
+- `--sarif-out <path>` writes one SARIF 2.1.0 run for the whole suite. Failed
+  and errored assertions are reported as in `run`, but each result is located at
+  its scenario file. A scenario that could not run is reported under the rule
+  `agent-harness/<error_reason>` (for example `agent-harness/missing_trace`).
 
 ### Resilience and gating
 
