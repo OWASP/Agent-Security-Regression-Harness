@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
+- **JUnit output stays parseable when evidence holds control characters**: evidence,
+  scenario ids and suite errors with characters XML 1.0 cannot hold (an ANSI escape in an
+  adapter error, a control character in a recorded recipient) are written as visible
+  `\xNN` / `\uNNNN` escapes instead of producing a report no JUnit reader can parse.
 
 ## [0.3.0] — 2026-12-13
 
