@@ -25,7 +25,10 @@ src/agent_harness/
   openai_agents_adapter.py  # Runs OpenAI Agents SDK Agent, converts result -> Trace
   langchain_adapter.py      # Runs LangChain/LangGraph invoke(), converts result -> Trace
   mcp_adapter.py            # Runs MCP workflow callable, converts result -> Trace
-  mcp_runtime.py            # MCP server config validation (future full host)
+  mcp_runtime.py            # MCP host runtime config: stdio and Streamable HTTP servers
+  mcp_host.py               # Real MCP host: connects to servers, records canonical MCP trace
+  junit.py                  # JUnit XML output for run and suite results
+  sarif.py                  # SARIF 2.1.0 output for run and suite results
 
 tests/
   test_*.py       # pytest. Mirrors src structure.

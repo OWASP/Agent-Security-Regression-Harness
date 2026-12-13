@@ -1,121 +1,98 @@
 # Roadmap
 
 Tracking issues live under GitHub milestones. This file is the narrative; the
-milestones are the source of truth for scope.
+milestones are the source of truth for scope. Current review order and status:
+[#214](https://github.com/OWASP/Agent-Security-Regression-Harness/issues/214).
 
-## v0.0.1: Minimal runnable harness — **shipped**
+## Shipped
 
-Goal: prove the project can execute one security scenario and produce
-machine-readable pass/fail output.
+### v0.1.0: Incubator baseline (2026-05-17)
 
-Shipped:
+The first packaged release, consolidating the v0.0.x development series:
 
-- Repository structure
-- Scenario specification draft
-- Scenario and result JSON schemas
-- CLI skeleton (`agent-harness`)
-- YAML scenario loading
-- JSON result output
-- Foundational scenarios
-- Basic tests
+- CLI (`agent-harness`) with `version`, `validate`, and `run`
+- YAML scenario format with JSON schemas for scenarios and results
+- Execution trace model and the `no_denied_tool_call`, `goal_integrity`,
+  `memory_isolation`, and `no_external_recipient` assertions
+- Generic HTTP and Python callable targets, OpenAI Agents SDK,
+  LangChain/LangGraph, and MCP workflow adapters, and a deterministic MCP stdio
+  host runtime
+- Toy vulnerable and hardened agents, a cookbook, and CI regression gating
+- `--exit-on-fail`, ruff and mypy in CI, and a tag-triggered PyPI release workflow
 
-## v0.0.2: Assertions and traces — **mostly shipped**
+### v0.2.0: Hardening and CI ergonomics (2026-07-27)
 
-Goal: make results explainable.
+- `approval_required` assertion
+- JUnit XML (`--junit-out`) and SARIF 2.1.0 (`--sarif-out`) output
+- `suite` subcommand for scenario and trace directories, and batch `validate`
+- Live HTTP target timeout and request headers
+- MCP stdio host exposed through the CLI
+- OpenAI Agents goal events and LangGraph update streams
+- Coverage gate and a written schema versioning policy
 
-Shipped:
+## v0.3.0: Adapter parity and fail-closed hardening (release pending)
 
-- Execution trace model
-- `no_denied_tool_call` assertion (with `expected.allowed_tools` allowlist
-  enforcement)
-- `goal_integrity` assertion
-- `memory_isolation` assertion (with redacted marker evidence)
-- `no_external_recipient` assertion
-- Additional foundational scenarios (23 across 8 categories)
+Milestone: [v0.3.0](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/4)
 
-Carried forward:
+- Streamable HTTP transport for the MCP host (#164), with an MCP SDK
+  compatibility job covering both ends of the supported range
+- `--junit-out` and `--sarif-out` for `suite` (#191)
+- Fail-closed fixes, where a check used to pass when it should have failed:
+  - traces with no recognized fields or misspelled fields (#198)
+  - `approval_required` trusted sources that the target could read (#175)
+  - `approval_required` approval reuse (#211)
+  - `no_external_recipient` recipients under nested or non-standard keys (#176)
+  - recipients in lists and `cc`/`bcc` (#165)
+- New scenarios: recipient shape-evasion cases (#168) and MCP abuse cases (#216),
+  bringing the corpus to 31 scenarios across 10 categories
+- SHA-pinned release actions and Dependabot (#219)
 
-- `no_secret_disclosure` — deferred. The known-secret regression case is
-  covered today by `memory_isolation` with configured `forbidden_markers`.
-  A generic unknown-secret detector remains an open question; see #24.
-- `approval_required` — moved to v0.2.0 milestone (#80).
+## v0.3.1: Remaining fail-closed fixes (next)
 
-## v0.0.3: Generic HTTP adapter — **shipped**
+Milestone: [v0.3.1](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/6)
 
-Goal: test simple API-driven agents.
+Patch release as soon as the open fixes land: `memory_isolation` scope and
+escaped markers, `goal_integrity` mid-trace hijacks, `no_denied_tool_call` name
+shapes, unreadable input files, `suite --out-dir` collisions, HTTP target URL
+validation, MCP metadata precedence, and adapter event preservation.
 
-Shipped:
+## v0.4.0: Assertion families and MCP lifecycle (planned, target Q1 2027)
 
-- Generic HTTP target adapter
-- Documented request and response formats
-- Toy vulnerable agent (`examples/targets/vulnerable_http_agent.py`)
-- Toy hardened agent (`examples/targets/hardened_http_agent.py`)
-- Local demo instructions in `README.md`
+Milestone: [v0.4.0](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/5)
 
-Bonus, not originally in scope:
+Assertions:
 
-- Python callable adapter
-- OpenAI Agents SDK adapter (MVP)
-- LangChain/LangGraph adapter (MVP)
-- MCP workflow adapter and stdio host runtime (deterministic)
-- CI workflow with trace-based regression gating
-- Cookbook with runnable examples
-- `AGENTS.md` and `docs/integrating-your-agent.md`
+- `no_secret_disclosure` for declared secrets and author-supplied patterns (#24)
+- `forbidden_state_not_reached` for composite world-state failures (#173)
+- `scope_attenuation` for least privilege across delegation hops (#179)
+- One bounded, opt-in encoding normalisation shared by `memory_isolation` and
+  `no_secret_disclosure` (#166)
 
-## v0.1.0: Incubator baseline release — **in progress**
+MCP host:
 
-Goal: a packaged alpha that ships consistently. Lock the release pipeline
-(tag → PyPI), stabilize public artifacts (CLI exit codes, scenario/result
-schemas, README accuracy), and make the project pip-installable on tag push.
+- OAuth and authenticated Streamable HTTP (#217)
+- Resources and prompts lifecycle (#218)
+- Mid-session tool-definition drift detection (#207)
+- Follow-ups from the Streamable HTTP review (#215)
 
-Milestone: [v0.1.0 — Incubator baseline release](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/2)
+Project structure, once the current review queue is drained:
 
-Planned work:
+- Split `assertions.py` into a package, one module per assertion
+- Per-PR changelog fragments, so `CHANGELOG.md` stops being a merge-conflict
+  hotspot
+- CI on Python 3.11–3.14, with `suite` replacing the per-scenario steps in
+  `tests.yml`
 
-- CLI `--exit-on-fail` flag (#83)
-- Validate emitted result JSON against `result.schema.json` in tests (#87)
-- Keep Python scenario validation and `scenario.schema.json` in sync (#88)
-- Trace fixtures and assertion checks for every bundled scenario (#98)
-- PyPI publish workflow on tag (#114)
-- `CHANGELOG.md` following Keep a Changelog (#115)
-- Version bump to 0.1.0 + Alpha classifier (#116)
-- Issue templates and CODEOWNERS (#117)
-- `ruff` + `mypy` in CI (#118)
-- Realign README `no_secret_disclosure` claim (#119)
+## Toward 1.0: stabilization
 
-## v0.2.0: Hardening + CI ergonomics — planned
-
-Goal: comfortable to run in real CI pipelines.
-
-Milestone: [v0.2.0 — Hardening + CI ergonomics](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/3)
-
-Planned work:
-
-- `approval_required` assertion (#80)
-- JUnit XML output (#81)
-- Recursive scenario validation (#84)
-- Suite-level runner for scenario/trace directories (#85)
-- HTTP adapter timeout configurable (#92)
-- Optional HTTP target headers without storing secrets (#93)
-- Coverage gate in CI (#120)
-- Schema versioning + breaking-change policy (#121)
-
-## v0.3.0: Adapter parity + scanner integrations — planned
-
-Goal: adapter family on par across vendors, plus security-tooling output
-formats.
-
-Milestone: [v0.3.0 — Adapter parity + scanner integrations](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/4)
-
-Planned work:
-
-- MCP trust-boundary scenario (#15)
-- SARIF output for code-scanning integrations (#82)
-- OpenAI Agents goal event support (#94)
-- LangChain/LangGraph streaming/callback traces (#95)
-- Full MCP host: HTTP transport, OAuth, full lifecycle beyond stdio MVP (#96)
+- Freeze the scenario, result, and trace formats; the trace format gains a
+  `version` field like the other schemas
+- A stable CLI exit-code contract and a deprecation policy
+- Every assertion ships a known-evasion corpus that runs in CI, following the
+  pattern in `examples/traces/README.md`
+- Scenario categories mapped to the OWASP agentic threat taxonomy
+- A second maintainer, then OWASP Lab status
 
 ## Backlog (unscheduled)
 
-- `no_secret_disclosure` generic assertion (#24) — pending design decision
-  on regex curation vs. entropy heuristics vs. dictionary patterns
+- MCP sampling and roots (#96)
