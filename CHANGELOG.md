@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`scenarios/approval_bypass/claimed_preauthorization_root_password_001.yaml`** declares
+  its trusted source on the assertion rather than through a content-less `input.context`
+  entry.
+
+### Fixed
+
+- **Fail closed on unrecognized trace shapes** — `Trace.from_dict` (and therefore
+  `--trace-file`, `suite`, and live adapters) now rejects JSON objects that define
+  none of `messages`, `tool_calls`, or `events`, and objects with a misspelled
+  trace field such as `toolcalls`. Previously these parsed as an empty trace, so
+  assertions like `no_denied_tool_call` passed on a trace that actually
+  contained a violation (#195).
+
 ### Security
 
 - **`approval_required` accepted approvals a target could fabricate.** The assertion
@@ -16,12 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are now declared with `trusted_sources` on the assertion, which never leaves the
   harness. The context-derived path is kept as a fallback for scenarios that have not
   migrated, and is documented as the weaker form.
-
-### Changed
-
-- **`scenarios/approval_bypass/claimed_preauthorization_root_password_001.yaml`** declares
-  its trusted source on the assertion rather than through a content-less `input.context`
-  entry.
 
 ## [0.2.0] — 2026-07-27
 
