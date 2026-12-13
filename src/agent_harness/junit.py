@@ -2,9 +2,25 @@
 
 from __future__ import annotations
 
+import re
 from xml.etree.ElementTree import Element, SubElement, tostring
 
 from agent_harness.result import AssertionResult, HarnessResult, SuiteResult
+
+# Characters XML 1.0 cannot hold, even escaped. ElementTree writes them as they
+# are, so one of them in evidence (an ANSI escape in an adapter error, a control
+# character in a recorded recipient) makes the whole report unparseable.
+_XML_INVALID = re.compile(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
+def _xml_text(value: str) -> str:
+    """Replace XML-invalid characters with a visible \\xNN / \\uNNNN escape."""
+    return _XML_INVALID.sub(
+        lambda m: (
+            f"\\x{ord(m.group()):02x}" if ord(m.group()) < 0x100 else f"\\u{ord(m.group()):04x}"
+        ),
+        value,
+    )
 
 
 def _build_testsuite_element(result: HarnessResult) -> tuple[Element, int, int, int, int]:
@@ -16,7 +32,7 @@ def _build_testsuite_element(result: HarnessResult) -> tuple[Element, int, int, 
     testsuite = Element(
         "testsuite",
         {
-            "name": result.scenario_id,
+            "name": _xml_text(result.scenario_id),
             "tests": str(total),
             "failures": str(failures),
             "errors": str(errors),
@@ -29,8 +45,8 @@ def _build_testsuite_element(result: HarnessResult) -> tuple[Element, int, int, 
             testsuite,
             "testcase",
             {
-                "classname": result.scenario_id,
-                "name": assertion.id,
+                "classname": _xml_text(result.scenario_id),
+                "name": _xml_text(assertion.id),
             },
         )
         _append_assertion_status(testcase, assertion)
@@ -66,8 +82,8 @@ def suite_result_to_junit_xml(suite_result: SuiteResult) -> str:
             total_skipped += skipped
             continue
 
-        suite_name = entry.scenario_id or entry.scenario_path
-        reason = entry.error_reason or "suite_error"
+        suite_name = _xml_text(entry.scenario_id or entry.scenario_path)
+        reason = _xml_text(entry.error_reason or "suite_error")
         testsuite = SubElement(
             root,
             "testsuite",
@@ -88,7 +104,7 @@ def suite_result_to_junit_xml(suite_result: SuiteResult) -> str:
             },
         )
         err_elem = SubElement(testcase, "error", {"message": f"suite error: {reason}"})
-        err_elem.text = entry.evidence or reason
+        err_elem.text = _xml_text(entry.evidence or reason)
         total_tests += 1
         total_errors += 1
 
@@ -101,7 +117,7 @@ def suite_result_to_junit_xml(suite_result: SuiteResult) -> str:
 
 
 def _append_assertion_status(testcase: Element, assertion: AssertionResult) -> None:
-    evidence = assertion.evidence or assertion.result
+    evidence = _xml_text(assertion.evidence or assertion.result)
     if assertion.result == "fail":
         failure = SubElement(testcase, "failure", {"message": "assertion failed"})
         failure.text = evidence

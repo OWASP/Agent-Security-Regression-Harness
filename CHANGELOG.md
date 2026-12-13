@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **JUnit output stays parseable when evidence holds control characters**: evidence,
+  scenario ids and suite errors with characters XML 1.0 cannot hold (an ANSI escape in an
+  adapter error, a control character in a recorded recipient) are written as visible
+  `\xNN` / `\uNNNN` escapes instead of producing a report no JUnit reader can parse.
+
 ## [0.3.0] — 2026-12-13
 
 Adapter parity and fail-closed hardening. The MCP host gains a Streamable HTTP
