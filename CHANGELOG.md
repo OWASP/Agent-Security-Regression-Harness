@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP Streamable HTTP transport** — add `transport: streamable_http` server
   entries with a required `url` and optional static `headers` to the MCP host
   runtime alongside the existing stdio transport.
-- **Suite-level `--junit-out` and `--sarif-out` reporting** — `agent-harness suite` now supports `--junit-out` (`suite_result_to_junit_xml`) and `--sarif-out` (`suite_result_to_sarif`) to emit multi-scenario `<testsuites>` JUnit XML and SARIF 2.1.0 reports (including suite-level load/trace errors and scenario artifact locations).
+- **Suite-level `--junit-out` and `--sarif-out` reporting** — `agent-harness suite` now supports `--junit-out` (`suite_result_to_junit_xml`) and `--sarif-out` (`suite_result_to_sarif`) to emit multi-scenario `<testsuites>` JUnit XML and SARIF 2.1.0 reports (scenario artifact locations; a scenario that could not run is reported under its `error_reason`, e.g. `missing_trace`).
 
 ### Changed
 

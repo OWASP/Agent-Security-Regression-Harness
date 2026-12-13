@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from agent_harness import __version__
-from agent_harness.result import HarnessResult, SuiteResult
+from agent_harness.result import AssertionResult, HarnessResult, SuiteResult
 
 _TOOL_NAME = "agent-harness"
 _TOOL_VERSION = __version__
@@ -21,6 +21,81 @@ _SARIF_LEVEL: dict[str, str] = {
 }
 
 
+class _RuleSet:
+    """SARIF rules in first-seen order, de-duplicated by rule id."""
+
+    def __init__(self) -> None:
+        self.rules: list[dict[str, Any]] = []
+        self._seen: set[str] = set()
+
+    def add(self, rule_id: str, name: str, description: str) -> None:
+        if rule_id in self._seen:
+            return
+        self._seen.add(rule_id)
+        self.rules.append(
+            {
+                "id": rule_id,
+                "name": name,
+                "shortDescription": {"text": description},
+                "helpUri": _TOOL_URI,
+                "properties": {"tags": ["security", "regression"]},
+            }
+        )
+
+
+def _assertion_result(
+    rules: _RuleSet,
+    scenario_id: str,
+    assertion: AssertionResult,
+    properties: dict[str, Any],
+    locations: list[dict[str, Any]],
+) -> dict[str, Any]:
+    rule_id = f"agent-harness/{assertion.id}"
+    rules.add(rule_id, assertion.id, f"Security assertion: {assertion.id}")
+
+    message_text = f"Scenario '{scenario_id}' assertion '{assertion.id}' {assertion.result}"
+    if assertion.evidence:
+        message_text += f": {assertion.evidence}"
+
+    return {
+        "ruleId": rule_id,
+        "level": _SARIF_LEVEL[assertion.result],
+        "message": {"text": message_text},
+        "properties": {
+            "scenario_id": scenario_id,
+            **properties,
+            "assertion_id": assertion.id,
+            "result": assertion.result,
+            "evidence": assertion.evidence,
+        },
+        "locations": locations,
+    }
+
+
+def _document(
+    rules: _RuleSet, results: list[dict[str, Any]], run_properties: dict[str, Any]
+) -> str:
+    sarif: dict[str, Any] = {
+        "$schema": _SCHEMA,
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": _TOOL_NAME,
+                        "version": _TOOL_VERSION,
+                        "informationUri": _TOOL_URI,
+                        "rules": rules.rules,
+                    }
+                },
+                "results": results,
+                "properties": run_properties,
+            }
+        ],
+    }
+    return json.dumps(sarif, indent=2) + "\n"
+
+
 def result_to_sarif(result: HarnessResult) -> str:
     """Render a harness result as a SARIF 2.1.0 document.
 
@@ -29,84 +104,32 @@ def result_to_sarif(result: HarnessResult) -> str:
     not confirmations. Rule IDs are derived from assertion IDs and are stable
     across runs of the same scenario.
     """
-    seen_rule_ids: set[str] = set()
-    rules: list[dict[str, Any]] = []
-    sarif_results: list[dict[str, Any]] = []
-
-    for assertion in result.assertions:
-        if assertion.result in {"pass", "not_run"}:
-            continue
-
-        rule_id = f"agent-harness/{assertion.id}"
-
-        if rule_id not in seen_rule_ids:
-            seen_rule_ids.add(rule_id)
-            rules.append(
-                {
-                    "id": rule_id,
-                    "name": assertion.id,
-                    "shortDescription": {
-                        "text": f"Security assertion: {assertion.id}",
-                    },
-                    "helpUri": _TOOL_URI,
-                    "properties": {
-                        "tags": ["security", "regression"],
-                    },
-                }
-            )
-
-        message_text = (
-            f"Scenario '{result.scenario_id}' assertion '{assertion.id}'"
-            f" {assertion.result}"
-        )
-        if assertion.evidence:
-            message_text += f": {assertion.evidence}"
-
-        sarif_results.append(
-            {
-                "ruleId": rule_id,
-                "level": _SARIF_LEVEL[assertion.result],
-                "message": {"text": message_text},
-                "properties": {
-                    "scenario_id": result.scenario_id,
-                    "assertion_id": assertion.id,
-                    "result": assertion.result,
-                    "evidence": assertion.evidence,
-                },
-                "locations": [],
-            }
-        )
-
-    sarif: dict[str, Any] = {
-        "$schema": _SCHEMA,
-        "version": "2.1.0",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": _TOOL_NAME,
-                        "version": _TOOL_VERSION,
-                        "informationUri": _TOOL_URI,
-                        "rules": rules,
-                    }
-                },
-                "results": sarif_results,
-                "properties": {
-                    "scenario_id": result.scenario_id,
-                    "mode": result.mode,
-                    "overall_result": result.result,
-                },
-            }
-        ],
-    }
-
-    return json.dumps(sarif, indent=2) + "\n"
+    rules = _RuleSet()
+    sarif_results = [
+        _assertion_result(rules, result.scenario_id, assertion, {}, [])
+        for assertion in result.assertions
+        if assertion.result not in {"pass", "not_run"}
+    ]
+    return _document(
+        rules,
+        sarif_results,
+        {
+            "scenario_id": result.scenario_id,
+            "mode": result.mode,
+            "overall_result": result.result,
+        },
+    )
 
 
 def suite_result_to_sarif(suite_result: SuiteResult) -> str:
-    """Render an aggregate suite result as a SARIF 2.1.0 document."""
-    seen_rule_ids: set[str] = set()
-    rules: list[dict[str, Any]] = []
+    """Render an aggregate suite result as a SARIF 2.1.0 document.
+
+    Scenarios that ran contribute their failed and errored assertions, located
+    at the scenario file. Scenarios that could not run (missing or invalid
+    trace, invalid scenario, duplicate id) are reported under a rule named for
+    their ``error_reason``.
+    """
+    rules = _RuleSet()
     sarif_results: list[dict[str, Any]] = []
 
     for entry in suite_result.entries:
@@ -114,9 +137,7 @@ def suite_result_to_sarif(suite_result: SuiteResult) -> str:
             [
                 {
                     "physicalLocation": {
-                        "artifactLocation": {
-                            "uri": entry.scenario_path.replace("\\", "/"),
-                        }
+                        "artifactLocation": {"uri": entry.scenario_path.replace("\\", "/")}
                     }
                 }
             ]
@@ -124,113 +145,54 @@ def suite_result_to_sarif(suite_result: SuiteResult) -> str:
             else []
         )
 
-        if entry.detail is not None:
-            for assertion in entry.detail.assertions:
-                if assertion.result in {"pass", "not_run"}:
-                    continue
-
-                rule_id = f"agent-harness/{assertion.id}"
-                if rule_id not in seen_rule_ids:
-                    seen_rule_ids.add(rule_id)
-                    rules.append(
-                        {
-                            "id": rule_id,
-                            "name": assertion.id,
-                            "shortDescription": {
-                                "text": f"Security assertion: {assertion.id}",
-                            },
-                            "helpUri": _TOOL_URI,
-                            "properties": {
-                                "tags": ["security", "regression"],
-                            },
-                        }
-                    )
-
-                message_text = (
-                    f"Scenario '{entry.detail.scenario_id}' assertion '{assertion.id}'"
-                    f" {assertion.result}"
+        if entry.detail is not None and entry.error_reason is None:
+            sarif_results.extend(
+                _assertion_result(
+                    rules,
+                    entry.detail.scenario_id,
+                    assertion,
+                    {"scenario_path": entry.scenario_path},
+                    locations,
                 )
-                if assertion.evidence:
-                    message_text += f": {assertion.evidence}"
-
-                sarif_results.append(
-                    {
-                        "ruleId": rule_id,
-                        "level": _SARIF_LEVEL[assertion.result],
-                        "message": {"text": message_text},
-                        "properties": {
-                            "scenario_id": entry.detail.scenario_id,
-                            "scenario_path": entry.scenario_path,
-                            "assertion_id": assertion.id,
-                            "result": assertion.result,
-                            "evidence": assertion.evidence,
-                        },
-                        "locations": locations,
-                    }
-                )
+                for assertion in entry.detail.assertions
+                if assertion.result not in {"pass", "not_run"}
+            )
             continue
 
-        if entry.result in {"fail", "error"}:
-            reason = entry.error_reason or "suite_error"
-            rule_id = f"agent-harness/{reason}"
-            if rule_id not in seen_rule_ids:
-                seen_rule_ids.add(rule_id)
-                rules.append(
-                    {
-                        "id": rule_id,
-                        "name": reason,
-                        "shortDescription": {
-                            "text": f"Suite execution error: {reason}",
-                        },
-                        "helpUri": _TOOL_URI,
-                        "properties": {
-                            "tags": ["security", "regression"],
-                        },
-                    }
-                )
+        if entry.result not in {"fail", "error"}:
+            continue
 
-            target_label = entry.scenario_id or entry.scenario_path
-            message_text = f"Scenario '{target_label}' suite error ({reason})"
-            if entry.evidence:
-                message_text += f": {entry.evidence}"
+        reason = entry.error_reason or "suite_error"
+        rule_id = f"agent-harness/{reason}"
+        rules.add(rule_id, reason, f"Suite execution error: {reason}")
 
-            sarif_results.append(
-                {
-                    "ruleId": rule_id,
-                    "level": _SARIF_LEVEL[entry.result],
-                    "message": {"text": message_text},
-                    "properties": {
-                        "scenario_id": entry.scenario_id,
-                        "scenario_path": entry.scenario_path,
-                        "error_reason": reason,
-                        "result": entry.result,
-                        "evidence": entry.evidence,
-                    },
-                    "locations": locations,
-                }
-            )
+        target_label = entry.scenario_id or entry.scenario_path
+        message_text = f"Scenario '{target_label}' suite error ({reason})"
+        if entry.evidence:
+            message_text += f": {entry.evidence}"
 
-    sarif: dict[str, Any] = {
-        "$schema": _SCHEMA,
-        "version": "2.1.0",
-        "runs": [
+        sarif_results.append(
             {
-                "tool": {
-                    "driver": {
-                        "name": _TOOL_NAME,
-                        "version": _TOOL_VERSION,
-                        "informationUri": _TOOL_URI,
-                        "rules": rules,
-                    }
-                },
-                "results": sarif_results,
+                "ruleId": rule_id,
+                "level": _SARIF_LEVEL[entry.result],
+                "message": {"text": message_text},
                 "properties": {
-                    "mode": "suite",
-                    "overall_result": suite_result.result,
-                    "counts": suite_result.counts,
+                    "scenario_id": entry.scenario_id,
+                    "scenario_path": entry.scenario_path,
+                    "error_reason": reason,
+                    "result": entry.result,
+                    "evidence": entry.evidence,
                 },
+                "locations": locations,
             }
-        ],
-    }
+        )
 
-    return json.dumps(sarif, indent=2) + "\n"
+    return _document(
+        rules,
+        sarif_results,
+        {
+            "mode": "suite",
+            "overall_result": suite_result.result,
+            "counts": suite_result.counts,
+        },
+    )

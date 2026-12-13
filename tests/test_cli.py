@@ -2134,6 +2134,7 @@ def test_suite_writes_junit_and_sarif_outputs(capsys, monkeypatch, tmp_path):
     assert root.attrib["tests"] == "4"
     assert root.attrib["failures"] == "1"
     assert root.attrib["errors"] == "2"
+    assert "missing_trace" in {tc.attrib["name"] for tc in root.iter("testcase")}
 
     sarif = json.loads(sarif_file.read_text(encoding="utf-8"))
     assert sarif["version"] == "2.1.0"
@@ -2143,7 +2144,7 @@ def test_suite_writes_junit_and_sarif_outputs(capsys, monkeypatch, tmp_path):
     rule_ids = {r["id"] for r in run["tool"]["driver"]["rules"]}
     assert rule_ids == {
         "agent-harness/no_denied_tool_call",
-        "agent-harness/suite",
+        "agent-harness/missing_trace",
         "agent-harness/invalid_scenario",
     }
     assert len(run["results"]) == 3

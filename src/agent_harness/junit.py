@@ -53,7 +53,9 @@ def suite_result_to_junit_xml(suite_result: SuiteResult) -> str:
     total_skipped = 0
 
     for entry in suite_result.entries:
-        if entry.detail is not None:
+        # A scenario that could not run carries a synthetic detail; report its
+        # error_reason (e.g. missing_trace) rather than that placeholder.
+        if entry.detail is not None and entry.error_reason is None:
             testsuite, tests, failures, errors, skipped = _build_testsuite_element(
                 entry.detail
             )
