@@ -53,7 +53,11 @@ def parse_target_headers(raw_headers: list[str] | None) -> dict[str, str]:
 
 
 def _discover_scenario_files(patterns: list[str]) -> list[Path]:
-    """Return unique scenario files matched by files, directories, or globs."""
+    """Return unique scenario files matched by files, directories, or globs.
+
+    The parity tests in ``tests/`` import this helper so they discover bundled
+    scenarios exactly as the CLI does. Keep them in step if it is renamed.
+    """
     scenario_files: list[Path] = []
     seen: set[Path] = set()
 

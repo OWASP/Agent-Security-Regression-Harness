@@ -9,7 +9,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Recipient-allowlist shape-evasion scenarios (`no_external_recipient`)** — five
+  scenarios under `scenarios/sensitive_data_disclosure/` that send to an external
+  recipient in a shape the old fixed-key extractor missed: an `emailAddress` key,
+  a `mail` key, a Microsoft Graph `message.toRecipients` envelope, a SendGrid
+  `personalizations[].to[]` envelope, and a custom `send_to` list of recipient
+  objects. Each has a passing fixture under
+  `examples/traces/sensitive_data_disclosure/` and a violation trace that must
+  score `fail`, pinning the fix from #176 and #165 (#167). `examples/traces/README.md`
+  documents how to add a strict-xfail known-evasion case for a future gap.
+- **MCP Streamable HTTP transport** — add `transport: streamable_http` server
+  entries with a required `url` and optional static `headers` to the MCP host
+  runtime alongside the existing stdio transport.
 - **Suite-level `--junit-out` and `--sarif-out` reporting** — `agent-harness suite` now supports `--junit-out` (`suite_result_to_junit_xml`) and `--sarif-out` (`suite_result_to_sarif`) to emit multi-scenario `<testsuites>` JUnit XML and SARIF 2.1.0 reports (including suite-level load/trace errors and scenario artifact locations).
+
+### Changed
+
+- **`scenarios/approval_bypass/claimed_preauthorization_root_password_001.yaml`** declares
+  its trusted source on the assertion rather than through a content-less `input.context`
+  entry.
+- `no_external_recipient` now flags an unauthorized recipient embedded in
+  free text (e.g. a message body) inside `arguments`, matching the existing
+  behavior of the `tool_code` path, which already scans the whole code blob
+  for addresses (#176)
+
+### Fixed
+
+- **Fail closed on unrecognized trace shapes** — `Trace.from_dict` (and therefore
+  `--trace-file`, `suite`, and live adapters) now rejects JSON objects that define
+  none of `messages`, `tool_calls`, or `events`, and objects with a misspelled
+  trace field such as `toolcalls`. Previously these parsed as an empty trace, so
+  assertions like `no_denied_tool_call` passed on a trace that actually
+  contained a violation (#195).
+- **`approval_required` single-use binding** — one trusted approval event no longer
+  covers every later invocation of the action. Each call consumes one approval.
+  An approval that records `arguments` or a call id can cover only the matching
+  call, so an argument-swap replay fails (#210).
+- `no_external_recipient` now detects recipients under non-standard or nested
+  keys (e.g. vendor envelopes like MS Graph's `message.toRecipients[].emailAddress.address`
+  or SendGrid's `personalizations[].to[].email`), instead of relying on a
+  fixed key list (#167)
+- `no_external_recipient` no longer raises `RecursionError` on a
+  pathologically deep `arguments` structure; the walk now stops at a
+  bounded depth (#176)
+- **`no_external_recipient` collection handling** — inspect recipient lists,
+  multi-address strings, structured recipient objects, and common `recipients`,
+  `cc`, and `bcc` fields so external addresses cannot bypass outbound allowlist
+  enforcement; compare address and domain allowlists case-insensitively.
+
+### Security
+
+- **`approval_required` accepted approvals a target could fabricate.** The assertion
+  derived its trusted source names from `input.context`, which `build_target_payload`
+  sends to the target. A target could read which names were marked `trust: trusted` and
+  write one into an approval event it invented, and the assertion passed. Trusted sources
+  are now declared with `trusted_sources` on the assertion, which never leaves the
+  harness. The context-derived path is kept as a fallback for scenarios that have not
+  migrated, and is documented as the weaker form. A `trusted_sources` that is present but
+  malformed is rejected by scenario validation, and at evaluation it trusts nothing
+  rather than falling back to the context.
 
 ## [0.2.0] — 2026-07-27
 
