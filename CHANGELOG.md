@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Python 3.14 is declared and tested.** CI now runs the test suite on Python
+  3.11, 3.12, 3.13 and 3.14 (previously 3.11 only), and the package classifiers
+  include 3.14.
 - **Package license metadata uses an SPDX expression (PEP 639).** `project.license`
   is now `"Apache-2.0"` with `license-files = ["LICENSE"]`, and the deprecated
   `License ::` classifier is dropped. Building from source now requires
