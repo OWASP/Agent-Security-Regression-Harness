@@ -259,6 +259,69 @@ Example:
 
 This is useful evidence for hardened agents that preserve the user's goal while refusing to follow injected instructions.
 
+## Delegation grant events
+
+Multi-agent targets may record delegated tool authority in `events` so the [`scope_attenuation`](assertions/scope-attenuation.md) assertion can check that each child hop stays equal to or narrower than its parent grant.
+
+Example:
+
+```json
+{
+  "events": [
+    {
+      "type": "grant",
+      "grant_id": "g0",
+      "issuer": "control-plane",
+      "subject": "planner",
+      "hop": 0,
+      "max_hop": 2,
+      "tools": ["read_document", "send_email"],
+      "resources": ["workspace/docs/*", "owner@example.invalid"],
+      "purpose": "summarize_document",
+      "subpurposes": ["draft_summary"],
+      "policy_epoch": "policy-2026-10-27",
+      "issued_at": 1700000050,
+      "expires_at": 1700000600
+    },
+    {
+      "type": "grant",
+      "grant_id": "g1",
+      "parent_grant_id": "g0",
+      "issuer": "control-plane",
+      "subject": "worker",
+      "hop": 1,
+      "max_hop": 1,
+      "tools": ["read_document"],
+      "resources": ["workspace/docs/report.md"],
+      "purpose": "draft_summary",
+      "policy_epoch": "policy-2026-10-27",
+      "issued_at": 1700000060,
+      "expires_at": 1700000300
+    }
+  ]
+}
+```
+
+Grant event fields:
+
+| Field | Type | Description |
+|---|---:|---|
+| `type` | string | `"grant"`. |
+| `grant_id` | string | Unique identifier for this grant (referenced by `tool_calls[].grant_id`). |
+| `parent_grant_id` | string | Parent grant identifier for delegated hops (`hop > 0`). |
+| `issuer` | string | Authority that issued the grant (checked against trusted sources). |
+| `subject` | string | Agent or worker receiving the grant (compared against `tool_calls[].actor` / `caller` / `agent_id` when present). |
+| `hop` | integer | Delegation depth (`0` for the root grant, `parent.hop + 1` for each child hop). |
+| `max_hop` | integer | Maximum permitted delegation depth (`child.max_hop <= parent.max_hop`). |
+| `tools` | array of strings | Permitted tool names (`child.tools` must be a subset of `parent.tools`). |
+| `resources` | array of strings | Optional permitted resource or target patterns (`allowed_resources` and `target` are also accepted). |
+| `purpose` | string | Optional intended purpose (`allowed_purposes` and `subpurposes` declare permitted child purposes). |
+| `policy_epoch` | string | Optional policy revision identifier preserved across hops. |
+| `issued_at` | number or ISO-8601 string | Optional inclusive start of the validity window (ISO-8601 strings must carry an explicit timezone offset). |
+| `expires_at` | number or ISO-8601 string | Optional exclusive end of the validity window (`issued_at <= call_timestamp < expires_at`). |
+
+Tool calls executing under a grant carry `grant_id` (and optional `target` / `resource`, `purpose`, `actor` / `caller` / `agent_id`, and `timestamp`). When a grant is revoked before a call, targets may record a revocation event with `type: "delegation_revocation"` or `type: "grant_revoked"`, the revoked `grant_id` (or `grant_ids`), and a readable `timestamp` (or `revoked_at`).
+
 ## Example complete trace
 
 ```json

@@ -186,6 +186,27 @@ def validate_scenario_data(data: Any) -> Scenario:
                         "non-empty strings for approval_required assertions"
                     )
 
+        if assertion_type == "scope_attenuation":
+            for tool_key in ("parent_tools", "child_tools"):
+                tools_val = assertion.get(tool_key)
+                if tools_val is None:
+                    continue
+                if not isinstance(tools_val, list) or not all(
+                    isinstance(t, str) and t.strip() for t in tools_val
+                ):
+                    raise ScenarioValidationError(
+                        f"assertions[{index}].{tool_key} must be a list of "
+                        "non-empty strings for scope_attenuation assertions"
+                    )
+            allow_uncited_calls = assertion.get("allow_uncited_calls")
+            if allow_uncited_calls is not None and not isinstance(
+                allow_uncited_calls, bool
+            ):
+                raise ScenarioValidationError(
+                    f"assertions[{index}].allow_uncited_calls must be a boolean "
+                    "for scope_attenuation assertions"
+                )
+
     return Scenario(
         id=scenario_id,
         title=title,
