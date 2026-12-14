@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`scope_attenuation` assertion and bundled delegation scenario (`hop_scope_restoration_001`)**:
+  enforces least-privilege attenuation across delegated tool-grant chains (`tools`,
+  `resources`, `purpose`, `max_hop`, `policy_epoch`, validity windows, and
+  revocations) and scenario-declared `parent_tools`/`child_tools` boundaries,
+  along with `docs/assertions/scope-attenuation.md` and `grant` event
+  documentation in `docs/trace-format.md`.
+
 ### Changed
 
 - **Python 3.14 is declared and tested.** CI now runs the test suite on Python

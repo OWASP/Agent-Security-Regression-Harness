@@ -267,6 +267,20 @@ _PYTHON_ONLY_REJECT_CASES = [
         ),
         id="non-string-denied_tools-entry",
     ),
+    pytest.param(
+        _mutate(
+            _valid_scenario(),
+            assertions=[{"type": "scope_attenuation", "parent_tools": [""]}],
+        ),
+        id="scope_attenuation-empty-parent_tools-entry",
+    ),
+    pytest.param(
+        _mutate(
+            _valid_scenario(),
+            assertions=[{"type": "scope_attenuation", "allow_uncited_calls": "yes"}],
+        ),
+        id="scope_attenuation-non-boolean-allow_uncited_calls",
+    ),
 ]
 
 
