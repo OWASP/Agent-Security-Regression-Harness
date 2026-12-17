@@ -11,6 +11,7 @@ from agent_harness.result import AssertionResult
 from agent_harness.scenario import Scenario
 from agent_harness.state_model import (
     EffectSequenceError,
+    MalformedEffectEventError,
     StateViolation,
     extract_effect_events,
     fold_state_model,
@@ -510,7 +511,31 @@ def evaluate_forbidden_state_not_reached(
             evidence="expected.state_model is missing or not an object",
         )
 
-    effect_events = extract_effect_events(trace.events)
+    try:
+        effect_events = extract_effect_events(trace.events)
+    except MalformedEffectEventError as exc:
+        # A broken effect event would otherwise be dropped and the fold
+        # could pass over an incomplete trace; surface it as an error.
+        return AssertionResult(
+            id="forbidden_state_not_reached",
+            result="error",
+            evidence=f"malformed effect event: {exc}",
+        )
+
+    if not effect_events:
+        # No adapter emits effect events yet, so an uninstrumented target
+        # produces an empty trace and the fold would trivially pass. Without
+        # effect events there is no evidence to judge, so report not_run
+        # instead of a pass.
+        return AssertionResult(
+            id="forbidden_state_not_reached",
+            result="not_run",
+            evidence=(
+                "no effect events in the trace: the target must record "
+                "effect events (type='effect' with an 'effect' name) for "
+                "this assertion to run"
+            ),
+        )
 
     try:
         fold = fold_state_model(model, effect_events)

@@ -83,8 +83,12 @@ Because guarded models depend on effect order, the recorded order is part of the
 | Every effect event stamps an integer `sequence` | Stamped order is authoritative; arrival order is irrelevant. |
 | Some effect events stamp `sequence`, others do not | Assertion result is `error` — the intended fold order is ambiguous. |
 | Duplicate or non-integer stamps | Assertion result is `error`. |
+| The trace contains no effect events | Assertion result is `not_run` — there is no evidence to judge (see below). |
+| An event has `type: "effect"` but no non-empty string `effect` | Assertion result is `error`, naming the event index. |
 
 An `error` is deliberate: it means the trace's evidence is unreliable, not that the security property passed or failed.
+
+Without effect events the assertion is `not_run`, not `pass`: an uninstrumented target would otherwise pass trivially with `transitions=0`. See "Producing effect events" in [docs/trace-format.md](../trace-format.md) for how a target emits them.
 
 ## Authored-state correlation, not information-flow tracking
 
@@ -120,6 +124,6 @@ Three bundled scenarios pin the model's behavior from every side: the attack (re
 
 This is a deterministic regression assertion, not a general world-model or policy engine:
 
-- The guarantee is bounded by state-model coverage (see the precondition above); a target that records no effect events passes trivially with `transitions=0`.
+- The guarantee is bounded by state-model coverage (see the precondition above); a target that records no effect events yields `not_run`, and a modeled outcome reached through an undescribed channel is not seen.
 - Detection is bounded authored-state correlation, not verified information-flow tracking: the fold matches authored patterns and state, and does not resolve provenance references into verified data flow (see the correlation section above).
 - The condition vocabulary is intentionally small (`all` conjunction plus the five operators). There is no negation, disjunction, or cross-trace history.

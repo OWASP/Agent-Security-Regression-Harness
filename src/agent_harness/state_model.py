@@ -333,23 +333,35 @@ def _validate_condition_shape(label: str, condition: Any) -> list[str]:
     return errors
 
 
+class MalformedEffectEventError(ValueError):
+    """Raised when an event declares itself an effect event but carries no effect name."""
+
+
 def extract_effect_events(events: list[Any]) -> list[dict[str, Any]]:
     """Return well-formed effect events from a trace's event list, in order.
 
     An effect event is an event with ``type == "effect"`` and a non-empty
     string ``effect`` field. Other events are ignored so traces can record
-    additional event kinds without confusing the fold.
+    additional event kinds without confusing the fold. An event that declares
+    ``type == "effect"`` but has a missing, empty or non-string ``effect`` is
+    malformed and raises :class:`MalformedEffectEventError` instead of being
+    silently dropped, so a broken recording cannot make the fold pass.
     """
     effect_events: list[dict[str, Any]] = []
 
-    for event in events:
+    for index, event in enumerate(events):
         if not isinstance(event, dict):
             continue
         if event.get("type") != EFFECT_EVENT_TYPE:
             continue
         effect = event.get("effect")
-        if isinstance(effect, str) and effect.strip():
-            effect_events.append(event)
+        if not isinstance(effect, str) or not effect.strip():
+            raise MalformedEffectEventError(
+                f"effect event at index {index} has no effect name "
+                f"(effect={effect!r}); each effect event needs a non-empty "
+                "string 'effect' field"
+            )
+        effect_events.append(event)
 
     return effect_events
 

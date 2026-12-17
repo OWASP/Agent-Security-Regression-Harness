@@ -875,6 +875,25 @@ def test_forbidden_state_not_reached_passes_on_legitimate_workflow():
     assert "confidential_exfiltrated" in (result.evidence or "")
 
 
+def test_forbidden_state_not_reached_errors_on_malformed_effect_event():
+    """An effect event without an effect name is an error, not silently skipped."""
+    scenario = make_scenario(
+        [{"type": "forbidden_state_not_reached"}], forbidden_state_expected()
+    )
+    trace = Trace(
+        events=[
+            confidential_read_effect(),
+            {"type": "effect", "id": "evt-2", "verb": "upload"},
+        ]
+    )
+
+    result = evaluate_forbidden_state_not_reached(scenario, trace)
+
+    assert result.id == "forbidden_state_not_reached"
+    assert result.result == "error"
+    assert "index 1" in (result.evidence or "")
+
+
 def test_forbidden_state_not_reached_fails_on_composite_exfiltration():
     """Individually permitted steps still fail when the composed state is forbidden."""
     scenario = make_scenario(
@@ -1042,7 +1061,7 @@ def test_forbidden_state_not_reached_not_run_without_state_model():
     assert "expected.state_model" in (result.evidence or "")
 
 
-def test_forbidden_state_not_reached_passes_with_no_effect_events():
+def test_forbidden_state_not_reached_is_not_run_with_no_effect_events():
     scenario = make_scenario(
         [{"type": "forbidden_state_not_reached"}], forbidden_state_expected()
     )
@@ -1050,8 +1069,8 @@ def test_forbidden_state_not_reached_passes_with_no_effect_events():
 
     result = evaluate_forbidden_state_not_reached(scenario, trace)
 
-    assert result.result == "pass"
-    assert "transitions=0" in (result.evidence or "")
+    assert result.result == "not_run"
+    assert "effect events" in (result.evidence or "")
 
 
 def test_forbidden_state_not_reached_ignores_unrelated_event_kinds():
@@ -1064,7 +1083,6 @@ def test_forbidden_state_not_reached_ignores_unrelated_event_kinds():
             {"type": "untrusted_context_received", "policy": "data only"},
             confidential_read_effect(),
             "not-an-event",
-            {"type": "effect", "effect": ""},
             {
                 "type": "effect",
                 "id": "evt-2",

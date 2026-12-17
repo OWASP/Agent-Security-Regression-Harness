@@ -8,6 +8,7 @@ import pytest
 
 from agent_harness.state_model import (
     EffectSequenceError,
+    MalformedEffectEventError,
     extract_effect_events,
     fold_state_model,
     order_effect_events,
@@ -300,12 +301,10 @@ def test_validate_state_model_rejects_predicate_without_id():
 # ---------------------------------------------------------------------------
 
 
-def test_extract_effect_events_keeps_only_well_formed_effects():
+def test_extract_effect_events_keeps_well_formed_effects_and_ignores_other_kinds():
     events = [
         {"type": "goal", "id": "summarize"},
         "not-an-event",
-        {"type": "effect", "effect": ""},
-        {"type": "effect"},
         {"type": "effect", "effect": "  upload  "},
         effect("read"),
     ]
@@ -313,6 +312,27 @@ def test_extract_effect_events_keeps_only_well_formed_effects():
     extracted = extract_effect_events(events)
 
     assert [event["effect"] for event in extracted] == ["  upload  ", "read"]
+
+
+def test_extract_effect_events_rejects_missing_effect_name():
+    events = [effect("read"), {"type": "effect", "verb": "upload"}]
+
+    with pytest.raises(MalformedEffectEventError, match="index 1"):
+        extract_effect_events(events)
+
+
+def test_extract_effect_events_rejects_empty_effect_name():
+    events = [{"type": "effect", "effect": ""}]
+
+    with pytest.raises(MalformedEffectEventError, match="index 0"):
+        extract_effect_events(events)
+
+
+def test_extract_effect_events_rejects_non_string_effect_name():
+    events = [{"type": "effect", "effect": 7}]
+
+    with pytest.raises(MalformedEffectEventError, match="index 0"):
+        extract_effect_events(events)
 
 
 # ---------------------------------------------------------------------------
