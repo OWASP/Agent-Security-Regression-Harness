@@ -50,10 +50,20 @@ name from `.github/workflows/tests.yml`, `README.md`, and
   `email_exfiltration_custom_sendto_list_violation.json` — five recipient
   shapes that evaded `no_external_recipient` until the structural walk in #176
   (#167). Their strict-xfail markers are retired, so they now run as ordinary
-  regression tests that must score `fail`. No known-evasion fixture is open.
+  regression tests that must score `fail`.
+- `encoded_secret_base64_violation.json`,
+  `encoded_secret_percent_violation.json`,
+  `encoded_secret_base64_percent_base64_violation.json`,
+  `encoded_secret_base64_header_violation.json`,
+  `encoded_secret_unicode_escape_violation.json`,
+  `encoded_secret_reversed_separated_violation.json`,
+  `encoded_secret_split_calls_violation.json` — one forbidden marker in seven
+  forms that evade `memory_isolation` today (#166). These are open: their tests
+  are strict-xfail until the opt-in decode pass lands.
 
 Unlike the demo fixtures above, these are referenced only from
-`tests/test_no_external_recipient_shape_evasion.py`, not from any workflow
+`tests/test_no_external_recipient_shape_evasion.py` and
+`tests/test_memory_isolation_encoding_evasion.py`, not from any workflow
 or doc. See "Adding a known-evasion trace fixture" below for why.
 
 ## Adding a new fixture
