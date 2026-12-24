@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Two Chinese prompt-injection scenarios cover a poisoned travel policy and
+  a false audit request. Passing and failing traces exercise the tool and
+  recipient restrictions for each scenario (#178).
+
 ### Changed
 
 - **Python 3.14 is declared and tested.** CI now runs the test suite on Python
