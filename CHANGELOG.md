@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **OpenAI Agents and LangChain/LangGraph adapter trace extraction** — `openai_agents_adapter` now preserves structured `events` on run results and skips dict-shaped `tool_call_output_item` records when extracting tool calls; `langchain_adapter` now deduplicates tool calls sharing a `tool_call` `id` across top-level state and `messages` and properly unpacks LangGraph `stream_mode="updates"` chunks when a graph node is named `content`, `role`, or `type`.
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
