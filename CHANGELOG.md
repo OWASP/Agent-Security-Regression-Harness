@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+### Security
+- **MCP server metadata precedence and host evidence guards** — `mcp_adapter` now gives `mcp_servers` registry metadata (`trust`, `transport`, `server_name`, `server_title`, `server_version`, `protocol_version`) precedence over per-call and per-event fields so untrusted servers cannot self-upgrade their trust level, and `mcp_host` now rejects whitespace-padded `mcp_` event types, `mcp_event_type` aliases, and any `mcp/`-prefixed tool names in target-returned traces.
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
