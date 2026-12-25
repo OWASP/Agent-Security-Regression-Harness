@@ -25,7 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tool_calls`) as well as `name`, `tool` and `tool_name`, checks every name a
   call exposes instead of only the first, and fails a call with no recognized
   name even when `expected.allowed_tools` is not configured. Previously these
-  traces passed with "no denied tool calls observed".
+  traces passed with "no denied tool calls observed". `approval_required` also
+  finds a sensitive action under any of those names, so a call that names it
+  in a second field no longer skips the approval check.
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.

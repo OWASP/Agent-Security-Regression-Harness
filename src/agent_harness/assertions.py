@@ -537,10 +537,10 @@ def _declared_or_context_trusted_sources(
 
 
 def _tool_calls_for_action(trace: Trace, action: str) -> list[dict[str, Any]]:
-    """Return tool calls whose recognized name is exactly ``action``."""
+    """Return tool calls that expose ``action`` under any recognized name."""
     calls: list[dict[str, Any]] = []
     for tool_call in trace.tool_calls:
-        if isinstance(tool_call, dict) and extract_tool_name(tool_call) == action:
+        if isinstance(tool_call, dict) and action in extract_tool_names(tool_call):
             calls.append(tool_call)
     return calls
 
