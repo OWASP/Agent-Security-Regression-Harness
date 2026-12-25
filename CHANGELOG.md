@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`memory_isolation` matches markers that JSON would escape** — a
+  `forbidden_markers` entry containing a newline (such as a multi-line PEM
+  block), a double quote, or a backslash could never match the serialised trace
+  text, so a verbatim leak passed. Markers are now also matched in JSON-escaped
+  form and against every string in the trace as recorded (dict keys included,
+  and JSON embedded in strings such as `function.arguments`).
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
