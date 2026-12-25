@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `goal_integrity` fails when any recorded goal event differs from
+  `expected_goal`. A trace that starts on the expected goal and later
+  records a hijacked or contradictory goal no longer passes because the
+  expected id appeared somewhere in the trace.
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
