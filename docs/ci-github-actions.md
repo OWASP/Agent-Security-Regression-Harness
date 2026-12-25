@@ -20,7 +20,7 @@ The `security-regression` job in `.github/workflows/tests.yml`:
 4. Creates the `results/` directory
 5. Stages the passing trace for every scenario under its scenario id, and fails if one is missing
 6. Runs all scenarios with `agent-harness suite --exit-on-fail`, then runs selected failing traces into `regression_demo/`
-7. Reads every file in `results/` and exits 1 if any has `"result": "fail"` or `"result": "error"`
+7. Exits 1 if any expected file in `regression_demo/` is missing
 8. Reads every file in `regression_demo/` and exits 1 if any does not have `"result": "fail"`
 9. Uploads result JSON files as artifacts (runs even on failure)
 
