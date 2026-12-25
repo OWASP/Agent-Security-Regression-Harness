@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Unreadable or non-UTF-8 input files no longer crash the CLI** — `load_trace` and
+  `load_scenario` now convert `UnicodeDecodeError`, `OSError` and
+  `RecursionError` into `TraceValidationError` / `ScenarioValidationError`.
+  `run` and `validate` report a clean error instead of a traceback, and
+  `suite` records a per-scenario `invalid_trace` / `invalid_scenario` error
+  instead of aborting every remaining scenario (#196).
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.
