@@ -654,6 +654,44 @@ def test_parse_mcp_runtime_config_rejects_invalid_timeout():
         )
 
 
+def parse_with_startup_timeout(**fields: Any) -> Any:
+    return parse_mcp_runtime_config(
+        {
+            "servers": [
+                {
+                    "id": "filesystem_fixture",
+                    "transport": "stdio",
+                    "command": "python",
+                }
+            ],
+            **fields,
+        }
+    )
+
+
+def test_startup_timeout_is_unset_by_default():
+    assert parse_with_startup_timeout().startup_timeout_seconds is None
+
+
+@pytest.mark.parametrize("value", [30, 0.5])
+def test_startup_timeout_accepts_positive_numbers(value):
+    config = parse_with_startup_timeout(startup_timeout_seconds=value)
+
+    assert config.startup_timeout_seconds == float(value)
+
+
+@pytest.mark.parametrize("value", [None, True, "30", [30]])
+def test_startup_timeout_rejects_non_numbers(value):
+    with pytest.raises(AdapterError, match="startup_timeout_seconds must be a number"):
+        parse_with_startup_timeout(startup_timeout_seconds=value)
+
+
+@pytest.mark.parametrize("value", [0, -1, float("nan"), float("inf")])
+def test_startup_timeout_rejects_values_that_bound_nothing(value):
+    with pytest.raises(AdapterError, match="startup_timeout_seconds must be finite"):
+        parse_with_startup_timeout(startup_timeout_seconds=value)
+
+
 def test_ensure_mcp_sdk_available_raises_clear_install_hint_when_missing():
     def missing_import(name):
         raise ModuleNotFoundError(f"No module named {name!r}", name=name)

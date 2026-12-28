@@ -11,6 +11,7 @@ import importlib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from math import isfinite
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -64,6 +65,7 @@ class MCPRuntimeConfig:
     """Validated runtime configuration for MCP host execution."""
 
     servers: tuple[MCPServerConfig, ...]
+    startup_timeout_seconds: float | None = None
 
     @property
     def server_ids(self) -> tuple[str, ...]:
@@ -131,7 +133,10 @@ def parse_mcp_runtime_config(data: Any) -> MCPRuntimeConfig:
     if not servers:
         raise AdapterError("MCP runtime config must define at least one server")
 
-    return MCPRuntimeConfig(servers=tuple(servers))
+    return MCPRuntimeConfig(
+        servers=tuple(servers),
+        startup_timeout_seconds=_parse_startup_timeout_seconds(data),
+    )
 
 
 def ensure_mcp_sdk_available(
@@ -417,6 +422,23 @@ def _parse_timeout_seconds(label: str, entry: dict[str, Any]) -> float:
         raise AdapterError(f"{label} timeout_seconds must be greater than zero")
 
     return timeout_seconds
+
+
+def _parse_startup_timeout_seconds(data: dict[str, Any]) -> float | None:
+    if "startup_timeout_seconds" not in data:
+        return None
+
+    value = data["startup_timeout_seconds"]
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise AdapterError("MCP runtime config startup_timeout_seconds must be a number")
+
+    if not isfinite(value) or value <= 0:
+        raise AdapterError(
+            "MCP runtime config startup_timeout_seconds must be finite and "
+            "greater than zero"
+        )
+
+    return float(value)
 
 
 def _server_label(index: int) -> str:
