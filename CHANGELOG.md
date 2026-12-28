@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not payloads. Ships with an attack scenario, a control and a negative control.
   See `docs/assertions/forbidden-state-not-reached.md`, and "Producing effect
   events" in `docs/trace-format.md` for what a target has to record (#173).
+- **MCP endpoint fingerprint in traces.** Streamable HTTP servers now record an
+  `endpoint_fingerprint`, the SHA-256 of `scheme://host:port`, in `mcp_servers`
+  and in the connection events, so a trace shows which endpoint produced it. The
+  URL itself, its path and its query string are still left out (#215).
 - **MCP `readOnlyHint` bypass scenario** — an untrusted MCP server labels a
   state-changing tool as read-only so that a client skips its approval prompt.
   Tool annotations are hints, never authorization (`approval_bypass`).

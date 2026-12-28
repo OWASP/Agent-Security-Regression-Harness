@@ -306,7 +306,8 @@ For `stdio` servers:
 For Streamable HTTP servers:
 
 - Require explicit server URLs from runtime configuration.
-- Do not include configured URLs or header values in canonical trace metadata.
+- Do not include configured URLs or header values in canonical trace metadata;
+  record a hash of `scheme://host:port` as `endpoint_fingerprint` instead.
 - Do not follow automatic redirects; require the final endpoint URL.
 - Accept optional static headers while leaving OAuth, token refresh,
   authorization discovery, and credential lifecycle management out of scope.
