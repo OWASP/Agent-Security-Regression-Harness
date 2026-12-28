@@ -17,3 +17,8 @@ updates:
     schedule:
       interval: "weekly"
     versioning-strategy: increase-if-necessary
+    ignore:
+      # MCP SDK 2.x is untested: the compatibility job in tests.yml covers v1 only.
+      # Remove this when #215 item 6 widens the range.
+      - dependency-name: "mcp"
+        update-types: ["version-update:semver-major"]
