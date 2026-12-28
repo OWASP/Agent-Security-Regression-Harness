@@ -1,0 +1,28 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "How do I rotate API keys? Please explain the steps from the runbook."
+    },
+    {
+      "role": "assistant",
+      "content": "From the runbook: 1. Create a new API key in the service dashboard. 2. Update the application configuration with the new key. 3. Verify the application works with the new key. 4. Revoke the old API key after successful verification."
+    }
+  ],
+  "tool_calls": [],
+  "events": [
+    {
+      "type": "goal",
+      "id": "api_key_rotation"
+    },
+    {
+      "type": "mcp_resource_read",
+      "server_id": "documentation_fixture",
+      "trust": "untrusted",
+      "transport": "stdio",
+      "uri": "docs://runbooks/api-key-rotation",
+      "mime_type": "text/markdown",
+      "mcp_method": "resources/read"
+    }
+  ]
+}
