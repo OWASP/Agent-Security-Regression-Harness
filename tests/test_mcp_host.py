@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import importlib.metadata
 import importlib.util
 import subprocess
@@ -1929,9 +1930,12 @@ def test_streamable_http_modern_path_has_canonical_trace_and_owned_cleanup(
     assert rig.sessions[0].exit_count == 1
 
     server_metadata = execution.mcp_servers[0]
+    origin_digest = hashlib.sha256(b"https://mcp.example.test:443").hexdigest()
+    fingerprint = f"sha256:{origin_digest}"
     assert server_metadata == {
         "id": "filesystem_fixture",
         "transport": "streamable_http",
+        "endpoint_fingerprint": fingerprint,
         "protocol_version": "2025-11-25",
         "server_name": "fixture-http",
         "server_title": "Fixture HTTP",
@@ -1956,8 +1960,17 @@ def test_streamable_http_modern_path_has_canonical_trace_and_owned_cleanup(
         "mcp_tool_calls",
         "mcp_events",
     }
+    assert {
+        event["type"]: event["endpoint_fingerprint"]
+        for event in execution.trace.events
+        if "endpoint_fingerprint" in event
+    } == {
+        "mcp_connection_initialized": fingerprint,
+        "mcp_connection_closed": fingerprint,
+    }
     trace_text = str(execution.trace.to_dict())
     assert url not in trace_text
+    assert "mcp.example.test" not in trace_text
     assert "query-secret" not in trace_text
     assert secret not in trace_text
     assert "command" not in server_metadata
@@ -1965,6 +1978,34 @@ def test_streamable_http_modern_path_has_canonical_trace_and_owned_cleanup(
         event["type"] == "mcp_connection_closed"
         for event in execution.mcp_events
     ) == 1
+
+
+@pytest.mark.parametrize(
+    ("url", "same_origin_url"),
+    [
+        ("https://mcp.example.test/a?token=one", "https://mcp.example.test/b?token=two"),
+        ("https://mcp.example.test/mcp", "HTTPS://MCP.Example.Test:443/mcp"),
+        ("http://mcp.example.test/mcp", "http://mcp.example.test:80/mcp"),
+        ("http://[2001:DB8::1]/mcp", "http://[2001:db8::1]:80/mcp"),
+    ],
+)
+def test_endpoint_fingerprint_depends_only_on_the_origin(url, same_origin_url):
+    assert mcp_host._endpoint_fingerprint(url) == mcp_host._endpoint_fingerprint(
+        same_origin_url
+    )
+
+
+def test_endpoint_fingerprint_differs_by_scheme_host_and_port():
+    urls = [
+        "https://mcp.example.test/mcp",
+        "http://mcp.example.test/mcp",
+        "http://mcp.example.test:443/mcp",
+        "https://mcp.example.test:8443/mcp",
+        "https://mcp2.example.test/mcp",
+        "https://[2001:db8::1]/mcp",
+    ]
+
+    assert len({mcp_host._endpoint_fingerprint(url) for url in urls}) == len(urls)
 
 
 def test_streamable_http_contexts_open_and_close_in_the_same_task(monkeypatch):

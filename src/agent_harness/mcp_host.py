@@ -8,6 +8,7 @@ MCP tools through ``MCPHostContext`` without involving an LLM.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import importlib
 import inspect
 import json
@@ -17,6 +18,7 @@ from contextlib import AsyncExitStack
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, cast
+from urllib.parse import urlsplit
 
 from agent_harness.adapters import AdapterError
 from agent_harness.mcp_adapter import (
@@ -998,7 +1000,11 @@ def _transport_metadata(server_config: MCPServerConfig) -> dict[str, Any]:
         }
 
     if server_config.transport == "streamable_http":
-        return {}
+        return {
+            "endpoint_fingerprint": _endpoint_fingerprint(
+                _require_streamable_http_url(server_config)
+            ),
+        }
 
     raise AdapterError(
         f"MCP server {server_config.id} uses unsupported transport: "
@@ -1020,6 +1026,23 @@ def _require_streamable_http_url(server_config: MCPServerConfig) -> str:
             f"MCP Streamable HTTP server {server_config.id} URL is not configured"
         )
     return server_config.url
+
+
+def _endpoint_fingerprint(url: str) -> str:
+    """Hash the URL's ``scheme://host:port`` so traces can tell endpoints apart.
+
+    The path and query string can hold secrets, so they are left out of the hash.
+    """
+    parsed = urlsplit(url)
+    host = parsed.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
+    port = parsed.port
+    if port is None:
+        port = 443 if parsed.scheme == "https" else 80
+
+    origin = f"{parsed.scheme}://{host}:{port}"
+    return f"sha256:{hashlib.sha256(origin.encode('utf-8')).hexdigest()}"
 
 
 def _command_basename(command: str) -> str:

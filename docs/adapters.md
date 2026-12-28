@@ -840,6 +840,15 @@ For Streamable HTTP, the configured URL and header values are used to establish
 the connection but are not included in canonical MCP metadata or lifecycle
 events. Normal operational host failures surface as `AdapterError`.
 
+To tell endpoints apart, `mcp_servers` entries and the
+`mcp_connection_initialized` and `mcp_connection_closed` events of a Streamable
+HTTP server carry an `endpoint_fingerprint`: `sha256:` followed by the SHA-256
+hex digest of the configured URL's `scheme://host:port`, with the host in lower
+case and the default port filled in. Paths, query strings and headers are not
+part of it, so two endpoints on the same origin share a fingerprint. It
+identifies an endpoint but does not hide it: anyone who can guess the host can
+confirm the guess by hashing it.
+
 Configured SSE, OAuth and authenticated transport lifecycle, MCP resources,
 prompts, sampling, roots, and default-deny roots remain outside this adapter's
 current scope.
