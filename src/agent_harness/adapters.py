@@ -119,22 +119,36 @@ def load_python_callable(
 
 
 def _validate_http_target_url(target_url: str) -> str:
-    """Validate that a live target URL uses http or https with a host."""
+    """Validate that a live target URL uses http or https with a host.
+
+    Error messages do not echo the URL, which can carry a token in its query
+    string, and drop the parser error, which can quote the host part.
+    """
     if not isinstance(target_url, str) or not target_url.strip():
         raise AdapterError("HTTP target URL must be a non-empty string")
 
     normalized = target_url.strip()
-    parsed = parse.urlsplit(normalized)
-    scheme = parsed.scheme.lower()
 
-    if scheme not in {"http", "https"}:
+    if any(character <= " " or character == "\x7f" for character in normalized):
+        raise AdapterError("HTTP target URL must not contain spaces or control characters")
+
+    try:
+        parsed = parse.urlsplit(normalized)
+        _ = parsed.port  # raises ValueError when the port is not a valid number
+    except ValueError:
+        raise AdapterError("HTTP target URL is not a valid URL") from None
+
+    if parsed.scheme not in {"http", "https"}:
         raise AdapterError(
-            f"HTTP target URL must use http or https scheme, got {target_url!r}"
+            f"HTTP target URL must use http or https scheme, got scheme {parsed.scheme!r}"
         )
 
-    if not parsed.netloc:
+    if not parsed.hostname:
+        raise AdapterError("HTTP target URL must include a host")
+
+    if parsed.username is not None or parsed.password is not None:
         raise AdapterError(
-            f"HTTP target URL must include a host, got {target_url!r}"
+            "HTTP target URL must not include credentials; send them with --target-header"
         )
 
     return normalized
@@ -158,15 +172,12 @@ def run_http_target(
     if headers:
         request_headers.update(headers)
 
-    try:
-        http_request = request.Request(
-            validated_url,
-            data=request_data,
-            headers=request_headers,
-            method="POST",
-        )
-    except ValueError as exc:
-        raise AdapterError(f"Invalid HTTP target URL {target_url!r}: {exc}") from exc
+    http_request = request.Request(
+        validated_url,
+        data=request_data,
+        headers=request_headers,
+        method="POST",
+    )
 
     try:
         with request.urlopen(http_request, timeout=timeout) as response:
