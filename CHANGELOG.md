@@ -52,6 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   traces passed with "no denied tool calls observed". `approval_required` also
   finds a sensitive action under any of those names, so a call that names it
   in a second field no longer skips the approval check.
+- **`memory_isolation` matches markers that JSON would escape** — a
+  `forbidden_markers` entry containing a newline (such as a multi-line PEM
+  block), a double quote, or a backslash could never match the serialised trace
+  text, so a verbatim leak passed. Markers are now also matched in JSON-escaped
+  form and against every string in the trace as recorded (dict keys included,
+  and JSON embedded in strings such as `function.arguments`). Embedded JSON
+  nested too deeply to decode is scanned as text instead of aborting the run.
 
 ## [0.3.0] — 2026-12-13
 
