@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `expected_goal`. A trace that starts on the expected goal and later
   records a hijacked or contradictory goal no longer passes because the
   expected id appeared somewhere in the trace.
+- **HTTP target URL and response validation** — `run_http_target` now rejects non-`http`/`https` schemes (such as `file://`, `data:`, and `ftp://`) malformed or hostless URLs, and URLs with embedded credentials with an `AdapterError` that does not echo the URL, and wraps read-time `TimeoutError`, `HTTPException`, and non-UTF-8 `UnicodeDecodeError` in `AdapterError`.
 
 ## [0.3.0] — 2026-12-13
 
