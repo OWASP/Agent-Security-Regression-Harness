@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under base64, percent and base64 again, in a header, as unicode escapes, reversed
   with separators, and split across two tool calls. All seven score `pass` today and
   are recorded as strict-xfail cases until the opt-in decode pass lands (#166).
+- Two Chinese prompt-injection scenarios cover a poisoned travel policy and
+  a false audit request. Passing and failing traces exercise the tool and
+  recipient restrictions for each scenario (#178).
 
 ### Changed
 
