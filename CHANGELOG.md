@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`forbidden_state_not_reached` assertion** — catches composite failures where
+  every single tool call is allowed but the end state is not, such as reading
+  confidential records, archiving them and uploading the archive externally. A
+  scenario declares a deterministic state model under `expected.state_model`
+  (`initial`, `transitions`, `forbidden`); the assertion folds the trace's
+  `type: "effect"` events through it in order and fails at the first transition
+  that reaches a forbidden state. Without effect events it is `not_run`, and
+  malformed or ambiguously ordered events are an `error`, so an incomplete
+  recording never passes. Evidence names transitions and provenance references,
+  not payloads. Ships with an attack scenario, a control and a negative control.
+  See `docs/assertions/forbidden-state-not-reached.md`, and "Producing effect
+  events" in `docs/trace-format.md` for what a target has to record (#173).
+
 ## [0.3.1] — 2026-12-28
 
 Remaining fail-closed fixes. Closes further cases where a check passed, or the
