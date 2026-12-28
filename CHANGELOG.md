@@ -64,6 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   records a hijacked or contradictory goal no longer passes because the
   expected id appeared somewhere in the trace.
 - **HTTP target URL and response validation** — `run_http_target` now rejects non-`http`/`https` schemes (such as `file://`, `data:`, and `ftp://`) malformed or hostless URLs, and URLs with embedded credentials with an `AdapterError` that does not echo the URL, and wraps read-time `TimeoutError`, `HTTPException`, and non-UTF-8 `UnicodeDecodeError` in `AdapterError`.
+- **`suite` output collisions** — a scenario with id `summary` is now reported as a
+  `reserved_scenario_id` error instead of having its result overwritten by the
+  aggregate `summary.json`; scenario ids that differ only by case are treated as
+  duplicates (they share a trace and result file on case-insensitive filesystems);
+  and `--out-dir` equal to `--trace-dir` is rejected so results can no longer
+  overwrite the input traces. `schemas/suite_result.schema.json` gains the
+  `reserved_scenario_id` error reason (#197).
 
 ### Security
 
