@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-28
+
+Remaining fail-closed fixes. Closes further cases where a check passed, or the
+run stopped, when it should have reported a failure: tool calls named in an
+unrecognized field, forbidden markers that JSON escapes, goals hijacked partway
+through a trace, unreadable input files, malformed target URLs, and MCP servers
+that raise their own trust level.
+
+A trace that passed on 0.3.0 can fail on 0.3.1 for one of these reasons. That is
+intended: the earlier pass was wrong.
+
 ### Added
 
 - **Encoded-marker known-evasion fixtures (`memory_isolation`)** — a scenario and
@@ -315,7 +326,8 @@ a usable OWASP Incubator baseline.
   Windows junctions and reparse points, marker-file access, directory
   deletions, oversized reads, and non-UTF-8 reads.
 
-[Unreleased]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/OWASP/Agent-Security-Regression-Harness/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OWASP/Agent-Security-Regression-Harness/releases/tag/v0.1.0
