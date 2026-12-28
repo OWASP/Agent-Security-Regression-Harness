@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `--out-dir` equal to `--trace-dir` is rejected so results can no longer
   overwrite the input traces. `schemas/suite_result.schema.json` gains the
   `reserved_scenario_id` error reason (#197).
+- **OpenAI Agents and LangChain/LangGraph adapter trace extraction** — `openai_agents_adapter` now preserves structured `events` on run results and skips dict-shaped `tool_call_output_item` records when extracting tool calls; `langchain_adapter` now records a tool call once when the same call (same `id`, name and arguments) appears in both top-level state and `messages`, while still keeping a different call that reuses an `id`, and properly unpacks LangGraph `stream_mode="updates"` chunks when a graph node is named `content`, `role`, or `type`.
 
 ### Security
 
