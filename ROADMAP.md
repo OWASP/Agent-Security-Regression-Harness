@@ -65,10 +65,14 @@ Milestone: [v0.3.0](https://github.com/OWASP/Agent-Security-Regression-Harness/m
 
 Milestone: [v0.4.0](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/5)
 
+Already on `main`: the `forbidden_state_not_reached` assertion for composite
+world-state failures (#174), one module per assertion instead of a single
+`assertions.py`, and CI on Python 3.11–3.14 that runs every bundled scenario
+(#229, #230).
+
 Assertions:
 
 - `no_secret_disclosure` for declared secrets and author-supplied patterns (#24)
-- `forbidden_state_not_reached` for composite world-state failures (#173)
 - `scope_attenuation` for least privilege across delegation hops (#179)
 - One bounded, opt-in encoding normalisation shared by `memory_isolation` and
   `no_secret_disclosure` (#166)
@@ -80,13 +84,10 @@ MCP host:
 - Mid-session tool-definition drift detection (#207)
 - Follow-ups from the Streamable HTTP review (#215)
 
-Project structure, once the current review queue is drained:
+Project structure:
 
-- Split `assertions.py` into a package, one module per assertion
 - Per-PR changelog fragments, so `CHANGELOG.md` stops being a merge-conflict
   hotspot
-- CI on Python 3.11–3.14, with `suite` replacing the per-scenario steps in
-  `tests.yml`
 
 ## Toward 1.0: stabilization
 

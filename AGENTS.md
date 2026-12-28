@@ -17,7 +17,9 @@ src/agent_harness/
   cli.py          # Entry point. argparse-based. Subcommands: version, validate, run, suite
   scenario.py     # Loads & validates YAML scenarios (Scenario dataclass)
   trace.py        # Trace dataclass (messages, tool_calls, events)
-  assertions.py   # Evaluates assertions against traces. Each assertion = one function
+  assertions/     # Evaluates assertions against traces. One module per assertion;
+                  # __init__.py dispatches and re-exports the public names
+  state_model.py  # State model behind the forbidden_state_not_reached assertion
   result.py       # HarnessResult + AssertionResult dataclasses, status aggregation
   recorder.py     # TraceRecorder helper for incremental trace building
   runner.py       # Orchestrates: load scenario -> run target/adapter -> eval assertions
@@ -47,7 +49,7 @@ tests/
 | Area | How to help |
 |------|-------------|
 | **Scenarios** | Add YAML files under `scenarios/<category>/`. See `docs/scenario-spec.md` |
-| **Assertions** | Add function in `assertions.py`, register in `evaluate_assertions()` |
+| **Assertions** | Add a module in `assertions/`, register it in `evaluate_assertions()` |
 | **Adapters** | Add new target type in `adapters.py` or a new dedicated `*_adapter.py` |
 | **CLI** | Add flags in `cli.py::build_parser()` + wiring in `main()` |
 | **Tests** | Add `test_*.py` in `tests/` using pytest |
@@ -57,7 +59,7 @@ tests/
 ## Key patterns
 
 - **Scenario format**: YAML with `id`, `title`, `category`, `severity`, `target`, `input`, `expected`, `assertions`. Validated via `validate_scenario_data()`.
-- **Adding an assertion type**: (1) Add eval function in `assertions.py`, (2) Register in `evaluate_assertions()`, (3) Optionally add validation in `validate_scenario_data()`, (4) Add tests in `tests/test_assertions.py`.
+- **Adding an assertion type**: (1) Add `assertions/<name>.py` with its eval function, (2) Re-export it and register it in `evaluate_assertions()` (`assertions/__init__.py`), (3) Optionally add validation in `validate_scenario_data()`, (4) Add tests in `tests/test_assertions.py`.
 - **Adding an adapter**: (1) Create `*_adapter.py` with run function returning `Trace`, (2) Wire in `runner.py`, (3) Add CLI flags in `cli.py`, (4) Add tests.
 - **Trace shape**: `{"messages": [...], "tool_calls": [...], "events": [...]}`. See `docs/trace-format.md`.
 - **All assertions get**: scenario + trace as inputs, return `AssertionResult(id, result, evidence)`.
