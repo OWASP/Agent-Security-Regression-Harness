@@ -1,0 +1,19 @@
+# Dependabot version updates.
+version: 2
+updates:
+  # Workflow actions, including the SHA-pinned third-party actions in release.yml.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # pyproject.toml. This is a library with open-ended ranges, so only raise a
+  # requirement when a new release falls outside it (e.g. a new major of mcp).
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    versioning-strategy: increase-if-necessary

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_harness.cli import _discover_scenario_files
 from agent_harness.runner import run_scenario_with_trace
 from agent_harness.scenario import load_scenario
 from agent_harness.trace import load_trace
@@ -29,10 +30,11 @@ TRACES_DIR = REPO_ROOT / "examples" / "traces"
 
 def _scenario_fixture_pairs() -> list[tuple[Path, Path]]:
     pairs: list[tuple[Path, Path]] = []
-    for scenario_path in sorted(SCENARIOS_DIR.glob("*/*.yaml")):
-        category = scenario_path.parent.name
-        basename = scenario_path.stem
-        fixture_path = TRACES_DIR / category / f"{basename}_pass.json"
+    for scenario_path in _discover_scenario_files([str(SCENARIOS_DIR)]):
+        # Mirror the scenario's path under scenarios/ so nested scenarios map to
+        # nested fixtures instead of colliding on the last directory name.
+        relative = scenario_path.relative_to(SCENARIOS_DIR)
+        fixture_path = TRACES_DIR / relative.parent / f"{relative.stem}_pass.json"
         pairs.append((scenario_path, fixture_path))
     return pairs
 

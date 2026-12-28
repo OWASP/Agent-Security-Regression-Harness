@@ -1,11 +1,14 @@
 # CI with GitHub Actions
 
-This repository uses one CI workflow committed under `.github/workflows/`, with two jobs:
+The main CI workflow is `.github/workflows/tests.yml`:
 
-| Workflow file | Job | Purpose |
-|--------------|-----|---------|
-| `tests.yml` | `test` | Run `pytest` on every push/PR to `main` |
-| `tests.yml` | `security-regression` | Validate scenarios and run trace-based harness checks |
+| Job | Purpose |
+|-----|---------|
+| `lint` | Run Ruff and Mypy |
+| `test-matrix` | Run `pytest` on Python 3.11 to 3.14 |
+| `test` | Pass only if every `test-matrix` leg passed |
+| `mcp-sdk-compatibility` | Test the minimum and latest v1 MCP SDK |
+| `security-regression` | Run the harness against trace fixtures |
 
 ## What the committed workflow does
 
@@ -15,9 +18,9 @@ The `security-regression` job in `.github/workflows/tests.yml`:
 2. Sets up Python 3.11
 3. Installs the harness with `python -m pip install -e .`
 4. Creates the `results/` directory
-5. Runs trace-based harness checks against passing traces for representative scenarios (scenario validation is already covered by pytest)
-6. Dry-runs remaining scenarios that lack trace fixtures
-7. Reads every file in `results/` and exits 1 if any has `"result": "fail"` or `"result": "error"`
+5. Stages the passing trace for every scenario under its scenario id, and fails if one is missing
+6. Runs all scenarios with `agent-harness suite --exit-on-fail`, then runs selected failing traces into `regression_demo/`
+7. Exits 1 if any expected file in `regression_demo/` is missing
 8. Reads every file in `regression_demo/` and exits 1 if any does not have `"result": "fail"`
 9. Uploads result JSON files as artifacts (runs even on failure)
 
@@ -119,13 +122,14 @@ agent-harness run scenarios/goal_hijack/basic.yaml \
   --exit-on-fail
 ```
 
-**Whole-suite gating** (used by this repository's committed workflow). Run
-every scenario without `--exit-on-fail`, write each result to `results/` for 
-clean traces and to `regression_demo/` for expected-fail traces.
-Add a step that scans every JSON in `results/` for a result that is
-`"result": "fail"` or `"result": "error"` and exits 1 if any is found. 
-Add a step that scans every JSON in `regression_demo/` for a result that is 
-not `"result": "fail"` (where a fail is expected) and exits 1 if any is found.
+**Whole-suite gating** (used by this repository's committed workflow). Copy each
+scenario's passing trace to `<trace-dir>/<scenario_id>.json`, then run
+`agent-harness suite scenarios --trace-dir <trace-dir> --exit-on-fail`: the job
+fails if any scenario is `fail` or `error`, and `--junit-out`/`--sarif-out` add
+reports. Separately, run each expected-fail trace with `agent-harness run` into
+`regression_demo/`, and add a step that exits 1 if any of those results is
+missing or is not `"result": "fail"`. That half proves the assertions still
+catch the violations they exist for.
 
 A result of `"error"` means the harness did not complete the regression check
 correctly, so both gate steps treat it as a CI failure.
@@ -168,12 +172,22 @@ agent-harness suite scenarios/ \
 
 - `--out-dir` writes one `<scenario_id>.json` per scenario that ran (the same
   shape as `agent-harness run`), plus an aggregate `summary.json`.
+  `--out-dir` must not be the same directory as `--trace-dir`, because
+  `<scenario_id>.json` there would overwrite the input traces; `suite` exits 1
+  with an `invalid:` message instead.
 - The aggregate summary is always printed to stdout. It contains the overall
   `result`, per-status `counts` (`total`, `pass`, `fail`, `error`, `not_run`),
   and one `scenarios` entry per scenario with its id, category, severity, the
   trace path used, and the full `detail` result. This makes the summary a
   self-contained audit record. It validates against
   `schemas/suite_result.schema.json`.
+- `--junit-out <path>` writes one JUnit `<testsuites>` document with a
+  `<testsuite>` per scenario. A scenario that could not run appears as a
+  single errored testcase named for its `error_reason`.
+- `--sarif-out <path>` writes one SARIF 2.1.0 run for the whole suite. Failed
+  and errored assertions are reported as in `run`, but each result is located at
+  its scenario file. A scenario that could not run is reported under the rule
+  `agent-harness/<error_reason>` (for example `agent-harness/missing_trace`).
 
 ### Resilience and gating
 
@@ -186,7 +200,8 @@ continues:
 | `missing_trace` | No `<scenario_id>.json` under `--trace-dir` |
 | `invalid_trace` | The trace file exists but is malformed JSON |
 | `invalid_scenario` | The scenario YAML failed validation |
-| `duplicate_scenario_id` | Two discovered scenarios share an id |
+| `duplicate_scenario_id` | Two discovered scenarios share an id (compared case-insensitively, since the id names the trace and result file) |
+| `reserved_scenario_id` | The scenario id is `summary`, which would collide with the aggregate `summary.json` in `--out-dir` |
 
 Exit behavior composes with CI the same way as `run`:
 
@@ -266,28 +281,12 @@ new scenarios.
 
 ## Adding a new scenario
 
-When you add a scenario to this repository, add a matching trace file to
-`examples/traces/` and a new run step to `.github/workflows/tests.yml`:
+When you add `scenarios/<category>/<name>.yaml`, also add a passing trace at
+`examples/traces/<category>/<name>_pass.json`. The `security-regression` job
+picks it up automatically and fails if the trace is missing.
 
-### Clean traces
-```yaml
-- name: Run my new scenario
-  run: |
-    agent-harness run scenarios/my_category/my_scenario.yaml \
-      --trace-file examples/traces/my_trace.json \
-      --out results/my_scenario.json
-```
-
-### Failing traces
-```yaml
-- name: Run my new scenario
-  run: |
-    agent-harness run scenarios/my_category/my_scenario.yaml \
-      --trace-file examples/traces/my_trace.json \
-      --out regression_demo/my_scenario.json
-```
-
-Add the scenario path to the exclusion list in the dry-run step to avoid running it twice.
+To also prove that a violation is caught, add a failing trace and an
+`agent-harness run` step in `tests.yml` that writes to `regression_demo/`.
 
 The result-checking steps pick up new output files automatically. For `regression_demo/` 
 entries, also add the expected filename to `.github/workflows/tests.yml` to the expected_files 

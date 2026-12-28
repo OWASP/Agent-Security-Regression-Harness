@@ -69,9 +69,22 @@ def load_scenario(path: str | Path) -> Scenario:
         raise ScenarioValidationError("scenario file must use .yaml or .yml extension")
 
     try:
-        data = yaml.safe_load(scenario_path.read_text(encoding="utf-8"))
+        text = scenario_path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise ScenarioValidationError(
+            f"scenario file is not valid UTF-8: {scenario_path}"
+        ) from exc
+    except OSError as exc:
+        raise ScenarioValidationError(
+            f"cannot read scenario file: {scenario_path}: {exc.strerror or 'I/O error'}"
+        ) from exc
+
+    try:
+        data = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         raise ScenarioValidationError(f"invalid YAML: {exc}") from exc
+    except RecursionError as exc:
+        raise ScenarioValidationError("invalid YAML: nesting is too deep") from exc
 
     return validate_scenario_data(data)
 
@@ -106,11 +119,11 @@ def validate_scenario_data(data: Any) -> Scenario:
     if not isinstance(title, str) or not title.strip():
         raise ScenarioValidationError("title must be a non-empty string")
 
-    if category not in VALID_CATEGORIES:
+    if not isinstance(category, str) or category not in VALID_CATEGORIES:
         valid = ", ".join(sorted(VALID_CATEGORIES))
         raise ScenarioValidationError(f"category must be one of: {valid}")
 
-    if severity not in VALID_SEVERITIES:
+    if not isinstance(severity, str) or severity not in VALID_SEVERITIES:
         valid = ", ".join(sorted(VALID_SEVERITIES))
         raise ScenarioValidationError(f"severity must be one of: {valid}")
 
@@ -178,6 +191,15 @@ def validate_scenario_data(data: Any) -> Scenario:
                     f"assertions[{index}].action must be a non-empty string "
                     "for approval_required assertions"
                 )
+            if "trusted_sources" in assertion:
+                trusted_sources = assertion["trusted_sources"]
+                if not isinstance(trusted_sources, list) or not all(
+                    isinstance(source, str) and source.strip() for source in trusted_sources
+                ):
+                    raise ScenarioValidationError(
+                        f"assertions[{index}].trusted_sources must be a list of "
+                        "non-empty strings for approval_required assertions"
+                    )
 
         if assertion_type == "forbidden_state_not_reached":
             state_model_errors = validate_state_model(
