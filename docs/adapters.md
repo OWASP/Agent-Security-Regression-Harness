@@ -801,9 +801,15 @@ The runtime configuration is trusted input. The host validates the URL's form
 (scheme, host, no embedded credentials, no fragment or control characters) but
 performs no SSRF or destination allowlist filtering: loopback, private-network
 and link-local hosts are all reachable, so do not infer destination safety from
-the redirect and redaction hardening above. Plain `http://` is accepted for any
-host, so avoid sending credential headers such as `Authorization` over `http://`
-to anything other than a local test server.
+the redirect and redaction hardening above.
+
+Plain `http://` is accepted for any host, but not together with credential
+headers: a header that looks like a credential (`Authorization`, `Cookie`,
+`X-Api-Key`, `X-Auth-Token` and similar) is rejected unless the URL uses
+`https://` or the host is `localhost` or a loopback IP address. Host names are
+not resolved, so any other name counts as remote. The check goes by header name;
+a secret in a header with an unrelated name, or in the URL's query string, is
+not detected.
 
 For Streamable HTTP, `timeout_seconds` is also the HTTP read timeout: the
 host-owned client's read timeout on the modern SDK path, and `sse_read_timeout`

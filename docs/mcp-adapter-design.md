@@ -312,6 +312,8 @@ For Streamable HTTP servers:
   authorization discovery, and credential lifecycle management out of scope.
 - Reject protocol-owned and HTTP framing headers rather than allowing runtime
   configuration to override them.
+- Reject credential-like headers over plain `http://` unless the host is
+  loopback.
 
 HTTP metadata discovery and OAuth flows can create SSRF and confused-deputy
 risks. Origin allowlists, OAuth flows, and broader SSRF policy remain separate
