@@ -65,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   expected id appeared somewhere in the trace.
 - **HTTP target URL and response validation** — `run_http_target` now rejects non-`http`/`https` schemes (such as `file://`, `data:`, and `ftp://`) malformed or hostless URLs, and URLs with embedded credentials with an `AdapterError` that does not echo the URL, and wraps read-time `TimeoutError`, `HTTPException`, and non-UTF-8 `UnicodeDecodeError` in `AdapterError`.
 
+### Security
+
+- **MCP server metadata precedence and host evidence guards** — `mcp_adapter` now gives `mcp_servers` registry metadata (`trust`, `transport`, `server_name`, `server_title`, `server_version`, `protocol_version`) precedence over per-call and per-event fields so untrusted servers cannot self-upgrade their trust level, and `mcp_host` now rejects whitespace-padded `mcp_` event types, `mcp_event_type` aliases, and any `mcp/`-prefixed tool names in target-returned traces.
+
 ## [0.3.0] — 2026-12-13
 
 Adapter parity and fail-closed hardening. The MCP host gains a Streamable HTTP
