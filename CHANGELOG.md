@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state-changing tool as read-only so that a client skips its approval prompt.
   Tool annotations are hints, never authorization (`approval_bypass`).
 
+### Security
+
+- **Credential headers are refused over plain `http://`.** An MCP runtime config
+  that sends a credential-like header (`Authorization`, `Cookie`, `X-Api-Key`,
+  `X-Auth-Token` and similar) to a non-loopback `http://` URL is now rejected
+  when it is loaded. Such configs were accepted before: switch the server to
+  `https://`. `localhost` and loopback addresses still work over `http://` (#215).
+
 ## [0.3.1] — 2026-12-28
 
 Remaining fail-closed fixes. Closes further cases where a check passed, or the

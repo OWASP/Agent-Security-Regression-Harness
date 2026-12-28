@@ -8,6 +8,7 @@ MCP SDK dependency optional and lazily imported.
 from __future__ import annotations
 
 import importlib
+import ipaddress
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -35,6 +36,21 @@ _RESERVED_MCP_HTTP_HEADERS = frozenset(
         "transfer-encoding",
     }
 )
+_CREDENTIAL_HEADER_WORDS = frozenset(
+    {
+        "auth",
+        "authentication",
+        "authorization",
+        "cookie",
+        "credential",
+        "credentials",
+        "jwt",
+        "password",
+        "secret",
+        "token",
+    }
+)
+_CREDENTIAL_HEADER_SUFFIXES = ("accesskey", "apikey", "subscriptionkey", "token")
 _STDIO_ONLY_FIELDS = ("command", "args", "env", "cwd")
 _STREAMABLE_HTTP_ONLY_FIELDS = ("url", "headers")
 MCP_INSTALL_HINT = (
@@ -198,6 +214,7 @@ def _parse_server_config(
     else:
         url = _parse_streamable_http_url(label, entry)
         headers = _parse_headers(label, entry)
+        _reject_cleartext_credential_headers(label, url, headers)
 
     timeout_seconds = _parse_timeout_seconds(label, entry)
 
@@ -401,6 +418,48 @@ def _parse_headers(
         normalized_headers.append((name, value))
 
     return tuple(normalized_headers)
+
+
+def _reject_cleartext_credential_headers(
+    label: str,
+    url: str,
+    headers: tuple[tuple[str, str], ...],
+) -> None:
+    """Refuse credential headers that would leave this machine unencrypted."""
+    parsed = urlsplit(url)
+    if parsed.scheme != "http" or _is_loopback_host(parsed.hostname):
+        return
+
+    for name, _ in headers:
+        if _is_credential_header(name):
+            raise AdapterError(
+                f"{label} header {name!r} looks like a credential and must not be "
+                "sent over plain http to a non-loopback host; use an https url"
+            )
+
+
+def _is_credential_header(name: str) -> bool:
+    words = re.split(r"[^0-9a-z]+", name.casefold())
+    return not _CREDENTIAL_HEADER_WORDS.isdisjoint(words) or "".join(words).endswith(
+        _CREDENTIAL_HEADER_SUFFIXES
+    )
+
+
+def _is_loopback_host(hostname: str | None) -> bool:
+    """Recognize loopback by its literal form only; names are never resolved."""
+    if hostname is None:
+        return False
+    if hostname == "localhost":
+        return True
+
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        return False
+
+    # Python releases disagree on is_loopback for ::ffff:127.0.0.1.
+    mapped = getattr(address, "ipv4_mapped", None)
+    return (mapped or address).is_loopback
 
 
 def _parse_timeout_seconds(label: str, entry: dict[str, Any]) -> float:

@@ -438,6 +438,109 @@ def test_parse_streamable_http_accepts_static_authorization_and_custom_headers()
     )
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Authorization",
+        "authorization",
+        "Proxy-Authorization",
+        "Cookie",
+        "X-Api-Key",
+        "x_api_key",
+        "ApiKey",
+        "Ocp-Apim-Subscription-Key",
+        "X-Amz-Security-Token",
+        "X-AuthToken",
+        "X-Auth-Key",
+        "X-Client-Secret",
+    ],
+)
+def test_parse_streamable_http_rejects_credential_headers_over_plain_http(name):
+    secret = "cleartext-secret"
+
+    with pytest.raises(AdapterError, match="must not be sent over plain http") as exc_info:
+        parse_single_server(
+            {
+                "id": "remote_fixture",
+                "transport": "streamable_http",
+                "url": "http://mcp.example.test/mcp?key=query-secret",
+                "headers": {"X-Client-Name": "agent-harness", name: secret},
+            }
+        )
+
+    message = str(exc_info.value)
+    assert repr(name) in message
+    assert secret not in message
+    assert "mcp.example.test" not in message
+    assert "query-secret" not in message
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "HTTP://mcp.example.test/mcp",
+        "http://192.168.1.25/mcp",
+        "http://0.0.0.0:8000/mcp",
+        "http://[2001:db8::1]:8000/mcp",
+        "http://[::ffff:192.168.1.25]/mcp",
+        "http://localhost.example.test/mcp",
+        "http://127.0.0.1.example.test/mcp",
+    ],
+)
+def test_parse_streamable_http_rejects_credentials_for_non_loopback_hosts(url):
+    with pytest.raises(AdapterError, match="must not be sent over plain http"):
+        parse_single_server(
+            {
+                "id": "remote_fixture",
+                "transport": "streamable_http",
+                "url": url,
+                "headers": {"Authorization": "Bearer test-token"},
+            }
+        )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://mcp.example.test/mcp",
+        "http://localhost:8000/mcp",
+        "http://LOCALHOST:8000/mcp",
+        "http://127.0.0.1:8000/mcp",
+        "http://127.8.9.10/mcp",
+        "http://[::1]:8000/mcp",
+        "http://[::ffff:127.0.0.1]:8000/mcp",
+    ],
+)
+def test_parse_streamable_http_accepts_credentials_over_https_or_loopback(url):
+    server = parse_single_server(
+        {
+            "id": "remote_fixture",
+            "transport": "streamable_http",
+            "url": url,
+            "headers": {"Authorization": "Bearer test-token"},
+        }
+    )
+
+    assert server.headers == (("Authorization", "Bearer test-token"),)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["X-Client-Name", "X-Author", "X-Tokenizer", "Idempotency-Key", "User-Agent"],
+)
+def test_parse_streamable_http_accepts_other_headers_over_plain_http(name):
+    server = parse_single_server(
+        {
+            "id": "remote_fixture",
+            "transport": "streamable_http",
+            "url": "http://mcp.example.test/mcp",
+            "headers": {name: "value"},
+        }
+    )
+
+    assert server.headers == ((name, "value"),)
+
+
 @pytest.mark.parametrize(("field_name", "value"), [("url", None), ("headers", {})])
 def test_stdio_rejects_streamable_http_fields_by_presence(field_name, value):
     with pytest.raises(AdapterError, match=f"field {field_name!r} is not allowed"):
