@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Overall MCP startup deadline.** An MCP runtime config can set the optional
+  top-level `startup_timeout_seconds` to bound connecting, initializing and
+  listing tools across all servers. `timeout_seconds` applies per step, so until
+  now worst-case startup grew with the number of servers. Without the new field
+  nothing changes (#215).
 - **`forbidden_state_not_reached` assertion** — catches composite failures where
   every single tool call is allowed but the end state is not, such as reading
   confidential records, archiving them and uploading the archive externally. A

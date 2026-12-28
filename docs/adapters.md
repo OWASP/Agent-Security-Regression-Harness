@@ -785,6 +785,25 @@ Transport-specific fields are rejected rather than silently ignored.
 `timeout_seconds` is the single per-server timeout used by transport and MCP
 host operations; when omitted, it defaults to 5 seconds.
 
+It applies to each startup step separately, and servers connect one after
+another, so total startup time grows with the number of servers. To bound it, set
+the optional top-level `startup_timeout_seconds`:
+
+```yaml
+startup_timeout_seconds: 60
+servers:
+  - id: filesystem_fixture
+    transport: stdio
+    command: python
+```
+
+It covers connecting, initializing and listing tools for all servers together.
+Each step then gets the shorter of its server's `timeout_seconds` and the startup
+time that is left, and a run that exceeds the deadline fails with an error naming
+the server it was connecting to. The deadline ends once startup is complete: it
+does not limit the target, its tool calls, or closing the connections. When
+omitted, only the per-step timeouts apply.
+
 Streamable HTTP `headers` are optional static pass-through values. Custom
 headers such as `Authorization` or `X-Api-Key` are accepted, but the runtime
 does not provide OAuth, token refresh, authorization discovery, credential

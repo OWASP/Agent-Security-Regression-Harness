@@ -288,21 +288,14 @@ async def async_run_mcp_host_target(
 
     sdk = sdk_loader() if sdk_loader is not None else _load_mcp_sdk()
     payload = build_mcp_input(scenario)
-    connections: dict[str, _MCPConnection] = {}
 
     try:
         async with AsyncExitStack() as stack:
-            initial_events: list[dict[str, Any]] = []
-
-            for server_config in runtime_config.servers:
-                connection, events = await _connect_mcp_server(
-                    server_config,
-                    sdk,
-                    stack,
-                )
-                connections[server_config.id] = connection
-                initial_events.extend(events)
-
+            connections, initial_events = await _connect_mcp_servers(
+                runtime_config,
+                sdk,
+                stack,
+            )
             loop = asyncio.get_running_loop()
             context = MCPHostContext(
                 connections,
@@ -403,6 +396,41 @@ def _single_adapter_error_from_exception_group(
             f"endpoint details): {', '.join(sorted(suppressed))}"
         )
     return adapter_error
+
+
+async def _connect_mcp_servers(
+    runtime_config: MCPRuntimeConfig,
+    sdk: _MCPSDK,
+    stack: AsyncExitStack,
+) -> tuple[dict[str, _MCPConnection], list[dict[str, Any]]]:
+    """Connect every server in order, within the overall startup deadline.
+
+    The deadline encloses the per-step timeouts, so each step gets the shorter
+    of its server's ``timeout_seconds`` and the startup time that is left.
+    """
+    connections: dict[str, _MCPConnection] = {}
+    initial_events: list[dict[str, Any]] = []
+    connecting_server_id = ""
+
+    try:
+        async with asyncio.timeout(runtime_config.startup_timeout_seconds):
+            for server_config in runtime_config.servers:
+                connecting_server_id = server_config.id
+                connection, events = await _connect_mcp_server(
+                    server_config,
+                    sdk,
+                    stack,
+                )
+                connections[server_config.id] = connection
+                initial_events.extend(events)
+    except TimeoutError as exc:
+        raise AdapterError(
+            "MCP startup exceeded startup_timeout_seconds "
+            f"({runtime_config.startup_timeout_seconds}) while connecting to "
+            f"MCP server {connecting_server_id}"
+        ) from exc
+
+    return connections, initial_events
 
 
 async def _connect_mcp_server(

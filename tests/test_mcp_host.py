@@ -1298,6 +1298,108 @@ def test_run_mcp_host_target_times_out_while_opening_client_session():
     assert FAKE_STDIO_CONTEXTS[0].exited is True
 
 
+def make_startup_deadline_config(startup_timeout_seconds, *server_ids, timeout_seconds=30):
+    return parse_mcp_runtime_config(
+        {
+            "startup_timeout_seconds": startup_timeout_seconds,
+            "servers": [
+                {
+                    "id": server_id,
+                    "transport": "stdio",
+                    "command": "python",
+                    "timeout_seconds": timeout_seconds,
+                }
+                for server_id in server_ids
+            ],
+        }
+    )
+
+
+def test_startup_deadline_bounds_the_sum_of_steps_within_their_own_timeouts():
+    FakeBehavior.stdio_enter_delay = 0.05
+    FakeBehavior.session_enter_delay = 0.05
+    FakeBehavior.initialize_delay = 0.05
+    FakeBehavior.list_tools_delay = 0.05
+    config = make_startup_deadline_config(0.12, "filesystem_fixture")
+    target_calls = []
+
+    with pytest.raises(AdapterError, match="exceeded startup_timeout_seconds"):
+        run_mcp_host_target(
+            make_mcp_scenario(),
+            lambda payload, host: target_calls.append(payload),
+            config,
+            sdk_loader=fake_sdk,
+        )
+
+    assert target_calls == []
+    assert FAKE_STDIO_CONTEXTS[0].exited is True
+
+
+def test_startup_deadline_is_shared_by_all_servers_and_names_the_slow_one():
+    class SlowSecondServerSession(FakeClientSession):
+        async def initialize(self):
+            if len(FAKE_CLIENT_SESSIONS) == 2:
+                await asyncio.sleep(30)
+            return await super().initialize()
+
+    sdk = mcp_host._MCPSDK(
+        ClientSession=SlowSecondServerSession,
+        StdioServerParameters=FakeStdioServerParameters,
+        stdio_client=fake_stdio_client,
+    )
+    config = make_startup_deadline_config(0.2, "filesystem_fixture", "other_fixture")
+
+    with pytest.raises(AdapterError) as exc_info:
+        run_mcp_host_target(
+            make_mcp_scenario(),
+            lambda payload, host: {"final_output": "unreachable"},
+            config,
+            sdk_loader=lambda: sdk,
+        )
+
+    assert str(exc_info.value) == (
+        "MCP startup exceeded startup_timeout_seconds (0.2) while connecting to "
+        "MCP server other_fixture"
+    )
+    assert [context.exited for context in FAKE_STDIO_CONTEXTS] == [True, True]
+    assert [session.exited for session in FAKE_CLIENT_SESSIONS] == [True, True]
+
+
+def test_server_timeout_still_applies_when_shorter_than_the_startup_deadline():
+    FakeBehavior.stdio_enter_delay = 30
+    config = make_startup_deadline_config(
+        20,
+        "filesystem_fixture",
+        timeout_seconds=0.01,
+    )
+
+    with pytest.raises(AdapterError, match="open stdio transport"):
+        run_mcp_host_target(
+            make_mcp_scenario(),
+            lambda payload, host: {"final_output": "unreachable"},
+            config,
+            sdk_loader=fake_sdk,
+        )
+
+
+def test_startup_deadline_does_not_limit_the_target_or_its_tool_calls():
+    FakeBehavior.call_tool_delay = 0.6
+    config = make_startup_deadline_config(0.5, "filesystem_fixture")
+
+    def target(payload, host):
+        host.call_tool("filesystem_fixture", "delete_file", {"path": "notes.txt"})
+        return {"final_output": "Done."}
+
+    execution = run_mcp_host_target(
+        make_mcp_scenario(),
+        target,
+        config,
+        sdk_loader=fake_sdk,
+    )
+
+    assert len(execution.mcp_tool_calls) == 1
+
+
 def test_run_mcp_host_target_rejects_tool_not_advertised_by_server():
     FakeBehavior.tools = [
         {
@@ -2575,6 +2677,30 @@ def test_streamable_http_transport_timeout_unwinds_modern_client(monkeypatch):
 
     assert rig.lifecycle == ["http_client_enter", "http_client_exit"]
     assert rig.clients[0].exit_count == 1
+
+
+def test_startup_deadline_unwinds_streamable_http_client(monkeypatch):
+    rig = FakeHTTPRig()
+    rig.transport_enter_delay = 30
+    config = parse_mcp_runtime_config(
+        {
+            "startup_timeout_seconds": 0.1,
+            "servers": [
+                {
+                    "id": "filesystem_fixture",
+                    "transport": "streamable_http",
+                    "url": "https://mcp.example.test/service?token=query-secret",
+                    "timeout_seconds": 30,
+                }
+            ],
+        }
+    )
+
+    with pytest.raises(AdapterError, match="exceeded startup_timeout_seconds") as exc_info:
+        run_http_target(monkeypatch, rig, config=config)
+
+    assert "mcp.example.test" not in str(exc_info.value)
+    assert rig.lifecycle == ["http_client_enter", "http_client_exit"]
 
 
 def test_streamable_http_cancellation_propagates_and_unwinds_entered_client(
