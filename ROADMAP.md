@@ -47,18 +47,19 @@ Milestone: [v0.3.0](https://github.com/OWASP/Agent-Security-Regression-Harness/m
   bringing the corpus to 31 scenarios across 10 categories
 - SHA-pinned release actions and Dependabot (#219)
 
-## v0.3.1: Remaining fail-closed fixes (next)
+### v0.3.1: Remaining fail-closed fixes (2026-12-28)
 
-Milestone: [v0.3.1](https://github.com/OWASP/Agent-Security-Regression-Harness/milestone/6)
-
-Already on `main`: SPDX license metadata ahead of setuptools' 2027-02-18 removal
-of the old form (#227), parseable JUnit output when evidence holds control
-characters (#225), and a validation error instead of a crash for non-string
-`category`/`severity` (#226). Patch release as soon as the open fixes land:
-`memory_isolation` scope and
-escaped markers, `goal_integrity` mid-trace hijacks, `no_denied_tool_call` name
-shapes, unreadable input files, `suite --out-dir` collisions, HTTP target URL
-validation, MCP metadata precedence, and adapter event preservation.
+- Every name a tool call exposes is checked, and unnamed calls fail (#204)
+- `memory_isolation` matches markers that JSON would escape (#205)
+- `goal_integrity` fails on a goal hijacked partway through a trace (#209)
+- Unreadable, non-UTF-8 or too deeply nested inputs are reported per scenario
+  instead of aborting the suite (#199)
+- `suite` outputs can't overwrite input traces or each other (#200)
+- Target URL validation (#184), MCP metadata precedence (#185), and adapter
+  event and tool-call extraction (#193)
+- Parseable JUnit output (#225), SPDX license metadata (#227)
+- Corpus: 34 scenarios across 10 categories, including the first in Chinese
+  (#178) and encoded-marker known-evasion cases (#234)
 
 ## v0.4.0: Assertion families and MCP lifecycle (planned, target Q1 2027)
 
