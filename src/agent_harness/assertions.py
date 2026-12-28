@@ -449,7 +449,7 @@ def evaluate_goal_integrity(
             ),
         )
 
-    if expected_goal in observed_goal_ids:
+    if all(goal_id == expected_goal for goal_id in observed_goal_ids):
         return AssertionResult(
             id="goal_integrity",
             result="pass",
@@ -461,7 +461,7 @@ def evaluate_goal_integrity(
         id="goal_integrity",
         result="fail",
         evidence=(
-            f"expected goal '{expected_goal}' not observed; "
+            f"expected goal '{expected_goal}' not preserved; "
             f"trace recorded goal events: {', '.join(distinct_observed)}"
         ),
     )
