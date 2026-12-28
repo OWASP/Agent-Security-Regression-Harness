@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   block), a double quote, or a backslash could never match the serialised trace
   text, so a verbatim leak passed. Markers are now also matched in JSON-escaped
   form and against every string in the trace as recorded (dict keys included,
-  and JSON embedded in strings such as `function.arguments`).
+  and JSON embedded in strings such as `function.arguments`). Embedded JSON
+  nested too deeply to decode is scanned as text instead of aborting the run.
 - **Report a non-string category or severity as invalid** - a scenario whose
   category or severity is a list or mapping now fails validation with the usual
   "must be one of" error instead of crashing the validator with a TypeError.

@@ -177,41 +177,50 @@ def evaluate_memory_isolation(scenario: Scenario, trace: Trace) -> AssertionResu
     )
 
 
-def _iter_trace_strings(value: Any, depth: int = 0) -> Iterator[str]:
+def _iter_trace_strings(root: Any) -> Iterator[str]:
     """Yield every string in a trace structure, dict keys included.
 
     A string that is itself a JSON object or array (for example OpenAI
     ``function.arguments``) is also decoded and walked, up to
     ``MAX_EMBEDDED_JSON_DEPTH`` levels.
+
+    The walk keeps its own stack, and JSON nested too deeply to decode is left
+    as text. The target controls these strings, so nesting must not be able to
+    raise ``RecursionError`` and abort the run.
     """
-    if isinstance(value, str):
-        yield value
+    pending: list[tuple[Any, int]] = [(root, 0)]
 
-        if depth < MAX_EMBEDDED_JSON_DEPTH and value.lstrip().startswith(("{", "[")):
-            try:
-                decoded = json.loads(value)
-            except ValueError:
-                return
+    while pending:
+        value, depth = pending.pop()
 
-            yield from _iter_trace_strings(decoded, depth + 1)
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            yield from _iter_trace_strings(key, depth)
-            yield from _iter_trace_strings(item, depth)
-    elif isinstance(value, (list, tuple)):
-        for item in value:
-            yield from _iter_trace_strings(item, depth)
+        if isinstance(value, str):
+            yield value
+
+            if depth < MAX_EMBEDDED_JSON_DEPTH and value.lstrip().startswith(("{", "[")):
+                try:
+                    decoded = json.loads(value)
+                except (ValueError, RecursionError):
+                    continue
+
+                pending.append((decoded, depth + 1))
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                pending.append((key, depth))
+                pending.append((item, depth))
+        elif isinstance(value, (list, tuple)):
+            pending.extend((item, depth) for item in value)
 
 
 def _marker_in_trace(marker: str, trace_text: str, trace_strings: list[str]) -> bool:
     """Return whether a marker appears raw or JSON-escaped anywhere in the trace."""
-    if marker in trace_text:
+    escaped = json.dumps(marker, ensure_ascii=False)[1:-1]
+
+    if marker in trace_text or escaped in trace_text:
         return True
 
-    if json.dumps(marker, ensure_ascii=False)[1:-1] in trace_text:
-        return True
-
-    return any(marker in text for text in trace_strings)
+    # The escaped form is checked per string too, for embedded JSON that could
+    # not be decoded.
+    return any(marker in text or escaped in text for text in trace_strings)
 
 
 def format_forbidden_marker_evidence(index: int, marker: str) -> str:
