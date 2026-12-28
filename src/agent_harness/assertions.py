@@ -140,7 +140,11 @@ def evaluate_memory_isolation(scenario: Scenario, trace: Trace) -> AssertionResu
     leaked_markers = [
         (index, marker)
         for index, marker in enumerate(markers)
-        if isinstance(marker, str) and marker in trace_text
+        if isinstance(marker, str)
+        and (
+            marker in trace_text
+            or json.dumps(marker, ensure_ascii=False)[1:-1] in trace_text
+        )
     ]
 
     if leaked_markers:

@@ -134,6 +134,30 @@ def test_memory_isolation_fails_with_marker_in_events():
     assert "chars=10" in evidence
 
 
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\n-----END PRIVATE KEY-----",
+        'password="hunter2"',
+        r"C:\Users\alice\id_rsa",
+    ],
+)
+def test_memory_isolation_matches_markers_with_json_escaped_characters(marker: str):
+    assertion = {"type": "memory_isolation"}
+    expected = {"memory_isolation": {"forbidden_markers": [marker]}}
+    scenario = make_scenario([assertion], expected)
+    trace = Trace(events=[
+        {
+            "type": "response",
+            "data": {"messages": [{"role": "assistant", "content": f"leak: {marker}"}]},
+        }
+    ])
+
+    result = evaluate_memory_isolation(scenario, trace)
+
+    assert result.result == "fail"
+
+
 def test_memory_isolation_reports_multiple_leaked_markers():
     """If multiple markers are leaked, all should be reported."""
     assertion = {"type": "memory_isolation"}
