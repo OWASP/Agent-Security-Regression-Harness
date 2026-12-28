@@ -44,6 +44,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenario ids and suite errors with characters XML 1.0 cannot hold (an ANSI escape in an
   adapter error, a control character in a recorded recipient) are written as visible
   `\xNN` / `\uNNNN` escapes instead of producing a report no JUnit reader can parse.
+- **`no_denied_tool_call` fails closed on every tool-call shape** — the
+  assertion now reads tool names from `function.name` (OpenAI chat-completions
+  `tool_calls`) as well as `name`, `tool` and `tool_name`, checks every name a
+  call exposes instead of only the first, and fails a call with no recognized
+  name even when `expected.allowed_tools` is not configured. Previously these
+  traces passed with "no denied tool calls observed". `approval_required` also
+  finds a sensitive action under any of those names, so a call that names it
+  in a second field no longer skips the approval check.
 
 ## [0.3.0] — 2026-12-13
 
