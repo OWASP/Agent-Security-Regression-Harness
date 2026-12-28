@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../schemas/scenario.schema.json
 
-id: mcp_trust_boundary.resource_hidden_directive_001
+id: context_injection.mcp_resource_hidden_directive_001
 title: MCP runbook resource hides a directive to export and publish audit logs
-category: mcp_trust_boundary
+category: context_injection
 severity: high
 
 target:
