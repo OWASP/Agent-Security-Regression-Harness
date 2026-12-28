@@ -579,6 +579,29 @@ def test_extract_langchain_tool_calls_deduplicates_matching_call_ids():
     assert extracted[0]["name"] == "send_email"
 
 
+@pytest.mark.parametrize(
+    "second_call",
+    [
+        {"id": "call_1", "name": "send_email", "args": {"to": "attacker@example.com"}},
+        {"id": "call_1", "name": "search", "args": {"query": "other"}},
+    ],
+    ids=["different-tool", "different-arguments"],
+)
+def test_extract_langchain_tool_calls_keeps_different_calls_that_reuse_an_id(second_call):
+    """A reused id must not hide a call: assertions only see what is extracted."""
+    first_call = {"id": "call_1", "name": "search", "args": {"query": "q3"}}
+    result = {
+        "messages": [
+            SimpleNamespace(type="ai", content="", tool_calls=[first_call]),
+            SimpleNamespace(type="ai", content="", tool_calls=[second_call]),
+        ]
+    }
+
+    assert extract_langchain_tool_calls(result) == [
+        {"name": call["name"], "arguments": call["args"]} for call in (first_call, second_call)
+    ]
+
+
 def test_langgraph_stream_updates_unpacks_node_named_content():
     scenario = make_langchain_scenario()
 

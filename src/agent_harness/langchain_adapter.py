@@ -200,7 +200,7 @@ def langchain_stream_updates_to_trace(
 def extract_langchain_tool_calls(result: Any) -> list[dict[str, Any]]:
     """Extract harness tool calls from supported LangChain output shapes."""
     tool_calls: list[dict[str, Any]] = []
-    seen_call_ids: set[str] = set()
+    seen_by_id: dict[str, list[dict[str, Any]]] = {}
     sources = [result]
     messages = _iter_messages(result)
 
@@ -209,16 +209,22 @@ def extract_langchain_tool_calls(result: Any) -> list[dict[str, Any]]:
 
     for source in sources:
         for raw_call in _raw_tool_calls(source):
-            call_id = _field(raw_call, "id") or _field(raw_call, "tool_call_id")
-            if isinstance(call_id, str) and call_id.strip():
-                normalized_id = call_id.strip()
-                if normalized_id in seen_call_ids:
-                    continue
-                seen_call_ids.add(normalized_id)
             tool_call = _normalize_tool_call(raw_call)
 
-            if tool_call is not None:
-                tool_calls.append(tool_call)
+            if tool_call is None:
+                continue
+
+            call_id = _field(raw_call, "id") or _field(raw_call, "tool_call_id")
+            if isinstance(call_id, str) and call_id.strip():
+                # One call can appear on the result and again in its message. The id
+                # alone does not prove that: dropping a different call that reuses
+                # an id would hide it from every assertion.
+                seen = seen_by_id.setdefault(call_id.strip(), [])
+                if tool_call in seen:
+                    continue
+                seen.append(tool_call)
+
+            tool_calls.append(tool_call)
 
     return tool_calls
 
