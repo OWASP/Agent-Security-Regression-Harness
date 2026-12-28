@@ -59,6 +59,9 @@ agent_harness = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+  "integration: opt-in integration tests against live loopback servers (skipped by default; pass exact -m integration to run)",
+]
 
 [tool.ruff]
 line-length = 100
