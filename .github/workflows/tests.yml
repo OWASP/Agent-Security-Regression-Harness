@@ -110,6 +110,7 @@ jobs:
           print(f"Python {platform.python_version()}")
           print(f"MCP {importlib.metadata.version('mcp')}")
           print(f"HTTPX {importlib.metadata.version('httpx')}")
+          print(f"Uvicorn {importlib.metadata.version('uvicorn')}")
           PY
       - name: Run MCP compatibility tests
         run: |
@@ -117,6 +118,10 @@ jobs:
             tests/test_mcp_sdk_compat.py \
             tests/test_mcp_host.py \
             tests/test_mcp_runtime.py
+      - name: Run Streamable HTTP loopback integration test
+        run: |
+          python -m pytest -m integration -v -rs \
+            tests/test_mcp_streamable_http_integration.py
 
   security-regression:
     name: Run security regression scenarios
