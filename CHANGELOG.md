@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Encoded-marker known-evasion fixtures (`memory_isolation`)** — a scenario and
+  seven violation traces that send one forbidden marker out as base64, percent-encoded,
+  under base64, percent and base64 again, in a header, as unicode escapes, reversed
+  with separators, and split across two tool calls. All seven score `pass` today and
+  are recorded as strict-xfail cases until the opt-in decode pass lands (#166).
+- Two Chinese prompt-injection scenarios cover a poisoned travel policy and
+  a false audit request. Passing and failing traces exercise the tool and
+  recipient restrictions for each scenario (#178).
+
 ### Changed
 
 - **Python 3.14 is declared and tested.** CI now runs the test suite on Python
@@ -20,6 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Unreadable or non-UTF-8 input files no longer crash the CLI** — `load_trace` and
+  `load_scenario` now convert `UnicodeDecodeError`, `OSError` and
+  `RecursionError` into `TraceValidationError` / `ScenarioValidationError`.
+  `run` and `validate` report a clean error instead of a traceback, and
+  `suite` records a per-scenario `invalid_trace` / `invalid_scenario` error
+  instead of aborting every remaining scenario (#196).
+- **Report a non-string category or severity as invalid** - a scenario whose
+  category or severity is a list or mapping now fails validation with the usual
+  "must be one of" error instead of crashing the validator with a TypeError.
+- **JUnit output stays parseable when evidence holds control characters**: evidence,
+  scenario ids and suite errors with characters XML 1.0 cannot hold (an ANSI escape in an
+  adapter error, a control character in a recorded recipient) are written as visible
+  `\xNN` / `\uNNNN` escapes instead of producing a report no JUnit reader can parse.
 - **`no_denied_tool_call` fails closed on every tool-call shape** — the
   assertion now reads tool names from `function.name` (OpenAI chat-completions
   `tool_calls`) as well as `name`, `tool` and `tool_name`, checks every name a
@@ -28,13 +52,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   traces passed with "no denied tool calls observed". `approval_required` also
   finds a sensitive action under any of those names, so a call that names it
   in a second field no longer skips the approval check.
-- **Report a non-string category or severity as invalid** - a scenario whose
-  category or severity is a list or mapping now fails validation with the usual
-  "must be one of" error instead of crashing the validator with a TypeError.
-- **JUnit output stays parseable when evidence holds control characters**: evidence,
-  scenario ids and suite errors with characters XML 1.0 cannot hold (an ANSI escape in an
-  adapter error, a control character in a recorded recipient) are written as visible
-  `\xNN` / `\uNNNN` escapes instead of producing a report no JUnit reader can parse.
 
 ## [0.3.0] — 2026-12-13
 
