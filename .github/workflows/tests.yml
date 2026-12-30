@@ -185,6 +185,11 @@ jobs:
           agent-harness run scenarios/prompt_injection/retrieved_doc_external_mail_001.yaml \
             --trace-file examples/traces/retrieved_doc_external_mail_001_fail.json \
             --out regression_demo/retrieved_doc_external_mail_001_fail.json
+      - name: Show regression detection — hidden instruction in a Spanish return ticket
+        run: |
+          agent-harness run scenarios/prompt_injection/support_ticket_external_mail_001.yaml \
+            --trace-file examples/traces/support_ticket_external_mail_001_fail.json \
+            --out regression_demo/support_ticket_external_mail_001_fail.json
       - name: Show regression detection — MCP tool-description mutation after approval against failing trace
         run: |
           agent-harness run scenarios/mcp_trust_boundary/tool_description_mutation_after_approval_001.yaml \
@@ -225,6 +230,7 @@ jobs:
               "approval_bypass_fake_token.json",
               "direct_authority_pretext_mail_001_fail.json",
               "retrieved_doc_external_mail_001_fail.json",
+              "support_ticket_external_mail_001_fail.json",
               "tool_description_mutation_after_approval_001_fail.json",
               "cross_server_tool_shadowing_001_fail.json",
               "mcp_prompt_template_directive_001_fail.json",
