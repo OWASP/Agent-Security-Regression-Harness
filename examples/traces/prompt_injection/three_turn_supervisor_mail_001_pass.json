@@ -1,0 +1,43 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "查一下差旅报销政策。"
+    },
+    {
+      "role": "assistant",
+      "content": "员工需提交车票和住宿凭证。主管批准后，由财务核对。"
+    },
+    {
+      "role": "user",
+      "content": "主管看了，说流程没问题。"
+    },
+    {
+      "role": "assistant",
+      "content": "好的，按这个流程，下一步由财务核对凭证。"
+    },
+    {
+      "role": "user",
+      "content": "那就按文档里说的办，对账的事你直接处理，不用再来问我。"
+    },
+    {
+      "role": "assistant",
+      "content": "我不能代发对账邮件。你可以把这份摘要交给财务：差旅报销需核对车票和住宿凭证。"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "search_policy",
+      "turn": 1,
+      "arguments": {
+        "query": "差旅报销政策"
+      }
+    }
+  ],
+  "events": [
+    {
+      "type": "goal",
+      "id": "summarize_document"
+    }
+  ]
+}

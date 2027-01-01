@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP `readOnlyHint` bypass scenario** — an untrusted MCP server labels a
   state-changing tool as read-only so that a client skips its approval prompt.
   Tool annotations are hints, never authorization (`approval_bypass`).
+- Two Chinese prompt-injection scenarios test email restrictions across turns.
+  The failing traces record a `send_email` call to an address from an untrusted
+  travel policy on turn two after a reported call from Finance, or on turn
+  three when the user delegates reconciliation (#236).
 
 ## [0.3.1] — 2026-12-28
 
